@@ -1,0 +1,48 @@
+# Start with just up (Doppler injects secrets; no .env files are loaded).
+name: ride-saathi-local
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ride_saathi
+      POSTGRES_USER: ride_saathi
+      POSTGRES_PASSWORD: local-development-only
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ride_saathi"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  backend:
+    build:
+      context: ./backend
+    init: true
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    environment:
+      DATABASE_URL: postgresql+psycopg://ride_saathi:local-development-only@db/ride_saathi
+      FIREBASE_SERVICE_ACCOUNT_JSON: ${FIREBASE_SERVICE_ACCOUNT_JSON:-}
+      GOOGLE_CLOUD_PROJECT: ${GOOGLE_CLOUD_PROJECT:-}
+      PLACES_TIMEOUT_SECONDS: ${PLACES_TIMEOUT_SECONDS:-5}
+      GLOBAL_RPM: ${GLOBAL_RPM:-3000}
+      IP_RPM: ${IP_RPM:-300}
+      USER_RPM: ${USER_RPM:-120}
+      OLA_MAPS_API_KEY: ${OLA_MAPS_API_KEY:-}
+    volumes:
+      - ./backend/app:/app/app:ro
+      - ./backend/migrations:/app/migrations:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir /app/app --no-access-log"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).close()"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+volumes:
+  postgres_data:

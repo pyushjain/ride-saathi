@@ -1,10 +1,5 @@
-"""Minimal API entry point for the backend rebuild."""
+"""ASGI entry point: uvicorn app.main:app."""
 
-from fastapi import FastAPI
+from app.core.application import create_app as create_app
 
-app = FastAPI(title="Ride Saathi API", version="0.1.0")
-
-
-@app.get("/health")
-def health() -> dict[str, str]:
-    return {"status": "ok"}
+app = create_app()

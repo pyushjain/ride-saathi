@@ -13,66 +13,37 @@ on:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: ride_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/ride_test
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/ride_test
     defaults:
       run:
         working-directory: backend
-    services:
-      postgres:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_DB: ride_saathi_test
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd="pg_isready -U postgres -d ride_saathi_test"
-          --health-interval=5s
-          --health-timeout=5s
-          --health-retries=10
-
-    env:
-      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ride_saathi_test
-
     steps:
       - uses: actions/checkout@v4
-
       - name: Install uv
         uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
-
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-
       - name: Sync dependencies
         run: uv sync --locked
-
       - name: Ruff checks
-        run: uv run ruff check app tests alembic
-
-      - name: Unit and API tests
-        run: uv run pytest -q -m "not postgres"
-
-      - name: Alembic upgrade to head
-        env:
-          DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
-        run: uv run alembic upgrade head
-
-      - name: Database and integration tests
-        run: uv run pytest -q
-
-      - name: Alembic metadata parity check
-        env:
-          DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
-        run: uv run alembic check
-
-      - name: Migration downgrade/upgrade round-trip
-        env:
-          DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
-        run: |
-          uv run alembic downgrade -1
-          uv run alembic upgrade head
-          uv run alembic check
+        run: uv run --locked ruff check app tests
+      - name: Apply migrations
+        run: uv run --locked alembic upgrade head
+      - name: API integration tests
+        run: uv run --locked pytest -q

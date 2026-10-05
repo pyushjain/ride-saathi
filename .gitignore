@@ -45,3 +45,13 @@ Thumbs.db
 # Android APK's and other packages
 *.apk
 *.aab
+
+# Observability provisioning state and credentials
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+
+# Secrets Folder
+**/.secrets/

@@ -1,0 +1,12 @@
+# Optional file-based alternative to FIREBASE_SERVICE_ACCOUNT_JSON in Doppler:
+# doppler run --no-fallback -- docker compose --env-file /dev/null -f compose.yaml -f compose.firebase.yaml up --build -d --wait
+services:
+  backend:
+    environment:
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase_credentials
+    secrets:
+      - firebase_credentials
+
+secrets:
+  firebase_credentials:
+    file: ${FIREBASE_CREDENTIALS_FILE:?Set FIREBASE_CREDENTIALS_FILE to an absolute service-account JSON path}
