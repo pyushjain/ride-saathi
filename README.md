@@ -11,7 +11,7 @@ Ride Saathi currently includes:
 - A standalone product showcase website in `website/`
 - Jetpack Compose Android app in `android/app/`
 - One-time onboarding with language, rider name, mandatory Home, and optional saved destinations
-- Local profile and saved-place persistence through Android `SharedPreferences`
+- Firebase Google sign-in, server-persisted onboarding/profile/places, and a local Android cache
 - English, Hindi, and Telugu UI text support
 - Large touch targets for saved destinations
 - Speech input and text-to-speech prompts for destination selection and confirmation
@@ -24,7 +24,9 @@ Ride Saathi currently includes:
 - Debug/QA network security config for local backend testing
 - JVM, JavaScript, backend, and Android instrumentation test coverage for the core flows
 
-The project also includes a small FastAPI backend in `backend/`. The Android app calls this backend for place autocomplete and online neural speech, keeping Ola Maps and Azure Speech keys out of the APK. See [Azure voice setup](docs/AZURE_VOICE_PIPELINE.md) for STT, LLM destination interpretation, TTS and barge-in.
+The backend implements the V1 onboarding, account, saved-place and places APIs with
+PostgreSQL and Firebase authentication. Online speech remains outside this contract.
+See [backend setup](backend/README.md).
 
 ## What It Does Not Do
 
@@ -34,7 +36,6 @@ Ride Saathi intentionally does not:
 - Choose Uber cab/auto/bike options
 - Handle fares, ETAs, driver details, payment, or ride history
 - Replace Uber's final confirmation screen
-- Store server-side user accounts
 - Guarantee live speech accuracy without pilot testing on the target phones and speakers
 
 ## Architecture
@@ -62,8 +63,7 @@ flowchart TD
     home --> store
     confirm --> handoff
 
-    search -->|"GET /v1/places/autocomplete"| backend["Ride Saathi FastAPI backend"]
-    backend -->|"server-side key"| ola["Ola Maps API"]
+    search -->|"Firebase ID token"| backend["FastAPI + PostgreSQL + Places adapters"]
     handoff -->|"uber://riderequest"| uber["Uber app"]
 ```
 
@@ -78,7 +78,7 @@ lives in `android/`.
 | `website/` | Responsive Ride Saathi showcase site (plain HTML, CSS, and JavaScript) |
 | `android/` | Complete Android Studio/Gradle project, including the app module and wrapper |
 | `android/app/` | Android app, Compose UI, domain logic, map assets, JVM and instrumentation tests |
-| `backend/` | FastAPI maps proxy and Azure STT/LLM/TTS voice pipeline |
+| `backend/` | FastAPI V1 account/onboarding/places API, migrations and tests |
 | `docs/` | Product, pilot-testing, validation, and codebase guides |
 
 ## Website
@@ -131,37 +131,33 @@ The `qa` build type uses the separate package `com.ridesaathi.app.qa`, so device
 
 ## Backend Setup
 
-The backend is required for live place autocomplete. See `backend/README.md` for the full API contract and deployment notes.
-
-For Docker-based local development and production, see the
-[Docker Compose setup](backend/README.md#docker-compose).
-
-Local development (install [uv](https://docs.astral.sh/uv/getting-started/installation/) first):
+See [backend/README.md](backend/README.md) for credentials, migrations, and deployment configuration.
 
 ```sh
-cd backend
-uv sync --locked
-cp .env.example .env
+doppler login
+doppler setup
+just install
+just dev
+just lint
+just test
 ```
 
-Set `OLA_MAPS_API_KEY` in `backend/.env`, then run:
+The API runs at `http://localhost:8000`; `/docs` describes the V1 API.
+For the Docker development stack, run from the repository root:
 
 ```sh
-uv run --locked uvicorn app.main:app --reload --env-file .env
+doppler login
+doppler setup
+just up
 ```
 
-The default local API URL is `http://localhost:8000`. Android emulators reach the host machine at `http://10.0.2.2:8000`, which is the debug/QA fallback in `android/app/build.gradle.kts`.
-
-Run backend tests:
-
-```sh
-cd backend
-uv run --locked pytest -q
-```
+Compose starts PostgreSQL, applies migrations, and runs the API with source reload.
+See [Docker configuration](backend/README.md#docker-compose) for Firebase credentials
+and provider keys. Android emulators reach the API at `http://10.0.2.2:8000`.
 
 ## API Base URL Configuration
 
-`API_BASE_URL` is not secret; it is the public URL of the Ride Saathi backend. The Ola Maps key stays server-side in `backend/.env` or deployment secrets.
+`API_BASE_URL` is not secret; it is the public URL of the Ride Saathi backend. Firebase credentials, PostgreSQL and a server-side places key are required for the V1 flows.
 
 The Android build resolves `API_BASE_URL` in this order:
 

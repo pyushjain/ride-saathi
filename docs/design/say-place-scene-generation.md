@@ -1,0 +1,9 @@
+# Say or tap a place artwork
+
+Asset: `android/app/src/main/res/drawable-nodpi/say_place_scene.png`.
+
+Created with built-in imagegen using `docs/design/say-or-tap-a-place.png` as an edit reference. Logo, text, speech bubble, microphone, example place cards, pagination and Continue are native Compose. Example taps play narration; they do not book a ride or request microphone permission. Onboarding goes directly from family setup to this lesson, then to pickup location. Pagination follows the current slide count, reflecting real navigation rather than the reference's placeholder indicator.
+
+## Prompt
+
+Use case: precise-object-edit. Edit the supplied Say or tap a place reference into a full-screen Android background, inner phone viewport portrait ratio 878:1622. Remove outer pale blue frame and rounded corners. Remove ALL text, brand logo including car and sun, system status symbols, speech bubble, microphone and its circles and sound wave graphics, all three Doctor/Home/Temple cards and their icons, pagination and Continue button and shadow. Fill removed areas with coherent underlying cream wall/window/scene. Preserve original smiling woman in orange sitting in yellow armchair with phone at left, plant, cup and books on table bottom-left, sleeping cat on green ottoman bottom-right, window with city at right, clouds and corner foliage. Preserve exact reference composition: upper 8-34 percent is cream negative space for native title; woman's head begins at 43 percent, body extends to 82 percent; right half from 38-72 percent must be uncluttered pale wall/window suitable for overlaying native microphone and three native cards. Cream curved foreground begins at 83 percent; bottom 16 percent empty for native controls. Keep original soft vector-like painted illustration identity and warm colors. No text, no UI, no symbols, no watermarks. Edge-to-edge rectangular production artwork.

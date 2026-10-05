@@ -1,0 +1,9 @@
+# Google sign-in artwork
+
+Asset: `android/app/src/main/res/drawable-nodpi/google_sign_in_scene.png`.
+
+Created with built-in imagegen using `docs/design/google-sign-in-screen.png` as its edit reference. Logo, heading, subtitle, Google sign-in button, decorative dots and lock caption are native Compose. The Google G is a vector resource at `android/app/src/main/res/drawable/ic_google_g.xml`. Existing Firebase/account sign-in, cancellation, error feedback and setup transitions remain in the controller. The button is disabled while account authentication is busy. Large text and compact screens reflow into a scrolling layout; normal portrait artwork extends behind system bars, with controls inside safe insets.
+
+## Prompt
+
+Use case: precise-object-edit. Edit supplied Google sign-in reference into an edge-to-edge Android illustration background, portrait inner viewport ratio 878:1624. Remove outer pale blue frame and rounded corners. Remove ALL text, Ride Saathi logo including sun and car, system time/status icons, pagination dots, white Continue with Google button including Google G and shadow, and lock/security caption. Fill with matching warm ivory sky and curved foreground. Preserve smiling young man with dark wavy hair, green overshirt, cream tshirt and backpack holding phone on left, white car on street at right, green trees and corner foliage, pastel city buildings, blue clouds and birds. Keep original soft painted vector-like style, colors and composition as closely as possible. Upper center 8-37% stays open cream for native brand, two-line title and two-line subtitle. Young man's hair starts39%, body extends to78%. Cream curved foreground starts77% at center and83% at edges. Bottom17% stays entirely empty cream for native controls. No text, letters, logos, UI, frame or watermark. This is background artwork only.

@@ -1,0 +1,9 @@
+# Pickup location artwork
+
+Asset: `android/app/src/main/res/drawable-nodpi/pickup_scene.png`.
+
+Created with built-in imagegen using `docs/design/pickup-is-your-current-location.png` as an edit reference. Brand, heading, subtitle, current-location label, pagination and Continue are native Compose. The map is decorative and tapping it replays narration; this slide does not request location access. The destination-check lesson is removed from the catalog, so pickup directly follows Say or tap a place. The five-slide flow retains the actual ride confirmation behavior outside onboarding.
+
+## Prompt
+
+Use case: precise-object-edit. Edit the supplied pickup onboarding reference into an edge-to-edge Android background, portrait inner viewport ratio 878:1622. Remove outer pale blue frame and rounded corners. Remove ALL text, Ride Saathi logo including car and sun, system time and status icons, white Your current location text bubble, pagination dots and Continue button with shadow. Reconstruct underlying cream sky/map/pavement where removed. Preserve the large tilted dark smartphone showing a simple light street map, blue current-location dot with translucent blue halo at about x51% y55%, blue navigation arrow button inside the lower phone, trees and overhead foliage, pastel city buildings, bench and bus stop sign at left, white car at right and warm pavement. Keep original soft painted vector-like style and composition. Upper center 8-35% stays empty cream for native logo and two-line title plus three-line subtitle. Phone top at 38% and bottom at 73%. Cream curved foreground begins around 80% center and 83% edges. Bottom 17% empty cream for native controls. No words, letters, labels, branding, frame or UI controls outside the illustrated phone. Preserve the illustration closely; produce only background artwork, not a screenshot.
