@@ -10,6 +10,7 @@ class PilotTestRunner : AndroidJUnitRunner() {
     private var requestedFontScale: Float? = null
 
     override fun onCreate(arguments: Bundle) {
+        AppDependencies.profileSyncEnabled = false
         requestedFontScale = arguments.getString("fontScale")?.toFloatOrNull()?.also {
             require(it in 1f..2f)
         }

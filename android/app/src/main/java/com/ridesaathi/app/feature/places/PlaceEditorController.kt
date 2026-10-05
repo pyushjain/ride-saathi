@@ -33,12 +33,13 @@ internal class PlaceEditorController(private val app: AppSession) {
 
             is PlaceEditorAction.SelectAddress -> {
                 cancelAddressSearch()
-                state.draftPosition = action.candidate
-                state.draftAddress = action.candidate.address
-                state.searchQuery = action.candidate.address
-                state.searchResults = emptyList()
-                app.message = ""
-                state.pickingAddress = false
+                app.account.resolve(action.candidate) { point ->
+                    state.draftPosition = point
+                    state.draftAddress = point.address
+                    state.searchQuery = point.address
+                    state.searchResults = emptyList()
+                    state.pickingAddress = false
+                }
             }
 
             PlaceEditorAction.ChangeAddress -> {
@@ -67,7 +68,7 @@ internal class PlaceEditorController(private val app: AppSession) {
         state.draftName = if (home) word("home") else place?.name.orEmpty()
         state.pickingAddress = place == null
         state.draftAddress = place?.address.orEmpty()
-        state.draftPosition = place?.let { PlaceCandidate(it.address, it.latitude, it.longitude) }
+        state.draftPosition = place?.let { PlaceCandidate(it.address, it.latitude, it.longitude, it.provider, it.providerPlaceId) }
         state.searchQuery = place?.address.orEmpty()
         state.searchResults = emptyList()
         cancelAddressSearch()
@@ -89,17 +90,17 @@ internal class PlaceEditorController(private val app: AppSession) {
 
     fun scheduleAddressSearch(): Unit = with(app) {
         cancelAddressSearch()
-        if (state.searchQuery.trim().length < 3) return
+        if (state.searchQuery.trim().length < 2) return
         state.searchPending = true
         pendingSearch = Runnable { searchAddress() }.also {
-            searchHandler.postDelayed(it, 500)
+            searchHandler.postDelayed(it, 300)
         }
     }
 
     fun searchAddress(): Unit = with(app) {
         cancelAddressSearch()
         val query = state.searchQuery.trim()
-        if (query.length < 3 || screen != AppScreen.PlaceEditor || isDestroyed) return
+        if (query.length < 2 || screen != AppScreen.PlaceEditor || isDestroyed) return
         val generation = ++searchGeneration
         state.searching = true
         state.searchResults = emptyList()
@@ -107,15 +108,10 @@ internal class PlaceEditorController(private val app: AppSession) {
         val language = locale().toLanguageTag()
         cancelAddressLocation = dependencies.destinationLocationLookup { center ->
             if (generation != searchGeneration || isDestroyed || screen != AppScreen.PlaceEditor) return@destinationLocationLookup
-            if (center == null || !SearchBoundary.valid(center)) {
-                state.searching = false
-                message = word("searchLocationRequired")
-                return@destinationLocationLookup
-            }
             val provider = dependencies.searchProvider(center)
             searchThread = Thread {
                 val result =
-                    runCatching { SearchBoundary.filter(center, provider.search(query, language)) }
+                    runCatching { provider.search(query, language) }
                 runOnUiThread {
                     if (generation != searchGeneration || isDestroyed || screen != AppScreen.PlaceEditor) return@runOnUiThread
                     searchThread = null
@@ -136,29 +132,33 @@ internal class PlaceEditorController(private val app: AppSession) {
             message = word("invalidPlace"); return
         }
         val old = places.firstOrNull { it.id == state.editingId }
-        val saved = SavedPlace(
-            id = old?.id ?: java.util.UUID.randomUUID().toString(),
-            name = name, aliases = old?.aliases.orEmpty(), address = state.draftAddress,
-            latitude = point.latitude, longitude = point.longitude, isHome = state.pendingHome
-        )
-        if (DestinationResolver.conflicts(saved, places)) {
-            message = word("duplicate"); return
-        }
+        if (!account.ready) { account.connect(); return }
+        if (account.busy) return
         cancelAddressSearch()
-        places = places.filterNot { it.id == state.editingId } + saved
-        store.savePlaces(places)
-        message = ""
-        screen = returnScreen
+        account.run({
+            if (old != null && !old.isHome && old.address == point.address &&
+                old.latitude == point.latitude && old.longitude == point.longitude &&
+                old.provider == point.provider && old.providerPlaceId == point.providerPlaceId) {
+                account.api.rename(old.id, name)
+            } else account.api.save(point, name, state.pendingHome, old?.id)
+        }, create = old == null && !state.pendingHome) { saved ->
+            places = places.filterNot { it.id == saved.id || (saved.isHome && it.isHome) } + saved
+            store.savePlaces(places)
+            message = ""
+            screen = returnScreen
+        }
     }
 
     fun deletePlace(): Unit = with(app) {
         if (state.pendingHome) {
             message = word("replaceHome"); return
         }
-        cancelAddressSearch()
-        places = places.filterNot { it.id == state.editingId }
-        store.savePlaces(places)
-        message = ""
-        screen = returnScreen
+        val id = state.editingId ?: return
+        account.run({ account.api.delete(id) }) {
+            places = places.filterNot { it.id == id }
+            store.savePlaces(places)
+            message = ""
+            screen = returnScreen
+        }
     }
 }

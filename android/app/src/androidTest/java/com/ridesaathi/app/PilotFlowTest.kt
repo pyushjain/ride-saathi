@@ -169,11 +169,16 @@ class PilotFlowTest {
     }
 
     private fun completeIntroduction(language: String) {
-        val titles = listOf("introAboutTitle", "introFamilyTitle", "introPlacesTitle", "tutorialSpeakTitle",
-            "tutorialConfirmTitle", "tutorialPickupTitle", "tutorialUberTitle")
-        titles.forEach { title ->
+        val titles = listOf("introAboutTitle", "introFamilyTitle", "tutorialSpeakTitle",
+            "tutorialPickupTitle", "tutorialUberTitle")
+        titles.forEachIndexed { index, title ->
             ui.onNodeWithText(Words.get(language, title)).assertExists()
-            ui.onNodeWithText(Words.get(language, "continue")).performClick()
+            val label = Words.get(language, if (index == 0) "getStarted" else "continue")
+            val action = ui.onNodeWithText(label)
+            if (ui.onAllNodes(hasText(label) and hasAnyAncestor(hasScrollAction())).fetchSemanticsNodes().isNotEmpty()) {
+                action.performScrollTo()
+            }
+            action.performClick()
             ui.waitForIdle()
         }
         ui.onNodeWithText(Words.get(language, "onboardingNameTitle")).assertExists()

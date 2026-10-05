@@ -28,7 +28,8 @@ internal fun SettingsScreen(
     onTutorial: () -> Unit,
     onAdd: () -> Unit,
     onDone: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    syncStatusKey: String? = null
 ) {
     var query by remember { mutableStateOf("") }
     var preferences by remember { mutableStateOf(false) }
@@ -65,6 +66,7 @@ internal fun SettingsScreen(
         title = { Text(word("settings")) },
         text = { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             LanguagePicker(language, word, onLanguageChange)
+            syncStatusKey?.let { Text(word(it), style = MaterialTheme.typography.bodyMedium) }
             RideSecondaryButton(word("watchTutorial"), onClick = { preferences = false; onTutorial() }, icon = "mic")
         } }, confirmButton = { TextButton(onClick = { preferences = false }) { Text(word("done")) } })
 
@@ -81,6 +83,7 @@ internal fun AppSession.SettingsRoute(modifier: Modifier = Modifier) {
         { tutorial.openTutorial(TutorialMode.Full, AppScreen.Settings) },
         { editor.openEditor(null, false) },
         { screen = AppScreen.Home },
-        modifier
+        modifier,
+        syncStatus.textKey
     )
 }

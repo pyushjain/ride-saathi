@@ -4,9 +4,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -21,7 +19,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalInspectionMode
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import com.ridesaathi.app.AppSession
 import com.ridesaathi.app.core.ui.components.*
@@ -29,6 +26,7 @@ import com.ridesaathi.app.core.ui.theme.*
 import com.ridesaathi.app.domain.model.Profile
 import com.ridesaathi.app.domain.model.SavedPlace
 import com.ridesaathi.app.feature.tutorial.TutorialController
+import com.ridesaathi.app.feature.tutorial.onboardingSlides
 
 @Composable
 internal fun OnboardingScreen(
@@ -37,7 +35,10 @@ internal fun OnboardingScreen(
     word: (String) -> String, onNameChange: (String) -> Unit,
     onLanguageChange: (String) -> Unit, onSpeak: (String) -> Unit,
     onNext: () -> Unit, onEdit: (SavedPlace) -> Unit,
-    onAddPlace: () -> Unit, onInstall: () -> Unit, modifier: Modifier = Modifier
+    onAddPlace: () -> Unit, onInstall: () -> Unit, modifier: Modifier = Modifier,
+    locationGranted: Boolean = false, microphoneGranted: Boolean = false,
+    permissionBusy: Boolean = false, onLocation: () -> Unit = {}, onMicrophone: () -> Unit = {},
+    onAddSuggestedPlace: (String) -> Unit = { onAddPlace() }, authenticationBusy: Boolean = false
 ) {
     val focus = LocalFocusManager.current
     val next = { focus.clearFocus(); onNext() }
@@ -47,66 +48,42 @@ internal fun OnboardingScreen(
             onSpeak("${word(it.titleKey)}. ${word(it.bodyKey)}")
         }
     }
-    BoxWithConstraints(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        val compact = maxHeight < 480.dp || maxWidth < 360.dp || LocalDensity.current.fontScale > 1.2f
+    Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         AnimatedContent(step, label = "setupPage", modifier = Modifier.widthIn(max = 600.dp).fillMaxSize()) { active ->
-            if (active == OnboardingStep.Home && home == null) {
-                HomeSetupContent(word, next)
-            } else {
-                Column(Modifier.fillMaxSize()) {
-                    Column(
-                        Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = if (compact) 16.dp else 24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(if (compact) 16.dp else 24.dp)
-                    ) {
-                        if (active == OnboardingStep.Introduction) {
-                            val slide = slides[introPage]
-                            SetupHeading(
-                                word(slide.titleKey).replace('\n', ' '), word(slide.bodyKey).replace('\n', ' '),
-                                Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp), titleSize = 32
-                            )
-                            IntroIllustration(Modifier.widthIn(max = 420.dp).clickable(onClickLabel = word("replayAudio")) {
-                                onSpeak("${word(slide.titleKey)}. ${word(slide.bodyKey)}")
-                            })
+            when (active) {
+                OnboardingStep.Language -> LanguageSetupScreen(profile.language, word, onLanguageChange, next)
+                OnboardingStep.Authentication -> AuthenticationScreen(word, next, authenticationBusy)
+                OnboardingStep.Permissions -> PermissionsScreen(
+                    locationGranted, microphoneGranted, permissionBusy, word, onLocation, onMicrophone, next
+                )
+                OnboardingStep.Name -> SetupPage(
+                    word("onboardingNameTitle"), word("onboardingNameHint"), word("continue"), next,
+                    enabled = profile.name.isNotBlank(), artwork = { NameIllustration(Modifier.widthIn(max = 360.dp)) }
+                ) { NameEntry(profile.name, word, onNameChange, next) }
+                OnboardingStep.Places -> EverydayPlacesScreen(places, word, onEdit, onAddSuggestedPlace, next)
+                OnboardingStep.Home -> if (home == null) HomeSetupContent(word, next) else SetupPage(
+                    word("onboardingHomeTitle"), word("onboardingHomeHint"), word("continue"), next,
+                    artwork = { HomeIllustration(Modifier.widthIn(max = 320.dp)) }
+                ) { PlaceRow(home, word) { onEdit(home) } }
+                OnboardingStep.Introduction -> {
+                    val slide = slides[introPage]
+                    val replay = { onSpeak("${word(slide.titleKey)}. ${word(slide.bodyKey)}") }
+                    when {
+                        introPage == 0 -> OpeningSlide(word(slide.titleKey), word(slide.bodyKey), slides.size, word, replay, next)
+                        introPage == 1 -> FamilySetupSlide(slides.size, word, replay, next)
+                        slide.titleKey == "tutorialSpeakTitle" -> SayPlaceSlide(introPage, slides.size, word, onSpeak, next)
+                        slide.titleKey == "tutorialPickupTitle" -> PickupSlide(introPage, slides.size, word, onSpeak, next)
+                        slide.titleKey == "tutorialUberTitle" -> UberFinishSlide(introPage, slides.size, word, onSpeak, next)
+                        else -> SetupPage(word(slide.titleKey), word(slide.bodyKey), word("continue"), next,
+                            artwork = { BookingIllustration(Modifier.widthIn(max = 420.dp).clickable(onClickLabel = word("replayAudio"), onClick = replay)) }) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 slides.indices.forEach { index ->
                                     Box(Modifier.size(8.dp).clip(CircleShape).background(if (index == introPage) RideColors.Emerald else RideColors.Border))
                                 }
                             }
-                        } else {
-                            if (!compact) {
-                                Box(Modifier.padding(horizontal = 24.dp).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                    val artwork = Modifier.widthIn(max = 320.dp).clip(RideShapes.large)
-                                    when (active) {
-                                        OnboardingStep.Language -> LanguageIllustration(artwork)
-                                        OnboardingStep.Name -> NameIllustration(artwork)
-                                        OnboardingStep.Home -> HomeIllustration(artwork)
-                                        else -> SavedPlacesIllustration(artwork)
-                                    }
-                                }
-                            }
-                            Column(
-                                Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(top = if (compact) 16.dp else 0.dp),
-                                verticalArrangement = Arrangement.spacedBy(if (compact) 16.dp else 24.dp)
-                            ) {
-                                SetupHeading(word(active.titleKey).replace('\n', ' '), word(active.hintKey).replace('\n', ' '),
-                                    titleSize = 28, bodySize = 16, textAlign = TextAlign.Start)
-                                when (active) {
-                                    OnboardingStep.Language -> RideLanguageChoices(profile.language, onLanguageChange)
-                                    OnboardingStep.Name -> NameEntry(profile.name, word, onNameChange, next)
-                                    OnboardingStep.Home -> if (home != null) PlaceRow(home, word) { onEdit(home) }
-                                    OnboardingStep.Places -> {
-                                        places.sortedByDescending { it.isHome }.forEach { place -> PlaceRow(place, word) { onEdit(place) } }
-                                        RidePlaceCard(word("addPlace"), "plus", onAddPlace)
-                                        if (!uberInstalled) RideSecondaryButton(word("install"), onInstall, icon = "uber")
-                                    }
-                                    else -> Unit
-                                }
-                            }
+                            if (!uberInstalled) RideSecondaryButton(word("install"), onInstall, icon = "uber")
                         }
                     }
-                    RideActionFooter(word(if (active == OnboardingStep.Introduction && introPage == 0) "getStarted" else "continue"),
-                        onClick = next, enabled = active != OnboardingStep.Name || profile.name.isNotBlank())
                 }
             }
         }
@@ -133,7 +110,7 @@ private fun NameEntry(name: String, word: (String) -> String, onChange: (String)
 @Composable
 internal fun SetupHeading(title: String, body: String, modifier: Modifier = Modifier, titleSize: Int = 32, bodySize: Int = 17, textAlign: TextAlign = TextAlign.Center) {
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(title, style = MaterialTheme.typography.headlineLarge.copy(fontSize = titleSize.sp, lineHeight = (titleSize + 3).sp), textAlign = textAlign, modifier = Modifier.fillMaxWidth().semantics { heading() })
+        Text(title, color = RideColors.Navy, style = MaterialTheme.typography.headlineLarge.copy(fontSize = titleSize.sp, lineHeight = (titleSize + 3).sp), textAlign = textAlign, modifier = Modifier.fillMaxWidth().semantics { heading() })
         Text(body, style = MaterialTheme.typography.bodyLarge.copy(fontSize = bodySize.sp, lineHeight = (bodySize + 6).sp), color = RideColors.Slate, textAlign = textAlign, modifier = Modifier.fillMaxWidth())
     }
 }
@@ -144,7 +121,7 @@ internal fun AppSession.OnboardingRoute(modifier: Modifier = Modifier) {
     OnboardingScreen(
         step = onboarding.step,
         introPage = onboarding.introPage,
-        slides = tutorial.introSlides() + tutorial.fullTutorialSlides(),
+        slides = onboardingSlides(),
         profile = profile,
         places = places,
         uberInstalled = uberInstalled(),
@@ -156,6 +133,16 @@ internal fun AppSession.OnboardingRoute(modifier: Modifier = Modifier) {
         onEdit = { editor.openEditor(it, it.isHome) },
         onAddPlace = { editor.openEditor(null, false) },
         onInstall = ::openStore,
-        modifier = modifier
+        modifier = modifier,
+        locationGranted = onboarding.locationGranted,
+        microphoneGranted = onboarding.microphoneGranted,
+        permissionBusy = onboarding.permissionBusy,
+        authenticationBusy = account.busy,
+        onLocation = onboarding::requestLocation,
+        onMicrophone = onboarding::requestMicrophone,
+        onAddSuggestedPlace = { label ->
+            editor.openEditor(null, false)
+            editor.state.draftName = label
+        }
     )
 }

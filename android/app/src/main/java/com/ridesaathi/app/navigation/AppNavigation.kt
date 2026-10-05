@@ -43,6 +43,11 @@ import com.ridesaathi.app.navigation.SearchLocationActions
 
 @Composable
 internal fun AppSession.AppNavigation() {
+    if (account.busy) androidx.compose.ui.window.Dialog(onDismissRequest = {}) {
+        Surface(shape = MaterialTheme.shapes.large) {
+            Box(Modifier.padding(32.dp)) { CircularProgressIndicator() }
+        }
+    }
     BackHandler(
         enabled = (screen == AppScreen.Onboarding && onboarding.step != OnboardingStep.Language) ||
             shared.state.resolvingSharedLocation || screen !in listOf(
@@ -52,8 +57,12 @@ internal fun AppSession.AppNavigation() {
     ) {
         navigateBack()
     }
-    Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
-        RideScreenHeader(
+    val illustratedIntro = screen == AppScreen.Onboarding &&
+        (onboarding.step == OnboardingStep.Authentication ||
+            (onboarding.step == OnboardingStep.Introduction && onboarding.introPage in 0..4))
+    Column(Modifier.fillMaxSize().then(if (illustratedIntro) Modifier else Modifier.safeDrawingPadding()).imePadding()) {
+        if (!illustratedIntro) RideScreenHeader(
+            modifier = if (screen == AppScreen.Onboarding && onboarding.step == OnboardingStep.Language) Modifier.height(50.dp) else Modifier,
             onBack = if (canNavigateBackFromHeader() && !(screen == AppScreen.Onboarding && onboarding.step == OnboardingStep.Introduction && onboarding.introPage == 0)) ::navigateBack else null,
             backLabel = word("back"),
             // Brand belongs to the illustrated pages; search/confirmation use a quiet back header.
@@ -65,6 +74,9 @@ internal fun AppSession.AppNavigation() {
                 }
             }
         )
+        if (screen in listOf(AppScreen.PlaceEditor, AppScreen.DestinationSearch, AppScreen.SharedChoices, AppScreen.RideConfirmation)) {
+            account.api.attributions.forEach { credit -> Text(credit, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 24.dp)) }
+        }
         AnimatedContent(
             targetState = screen,
             transitionSpec = {
@@ -135,7 +147,7 @@ internal fun AppSession.AppNavigation() {
         ) {
             Surface(
                 color = if (ride.state.handoffInProgress || shared.state.resolvingSharedLocation) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().then(if (illustratedIntro) Modifier.navigationBarsPadding() else Modifier)
             ) {
                 Column(
                     Modifier.padding(16.dp)

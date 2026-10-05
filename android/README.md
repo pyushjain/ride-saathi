@@ -1,5 +1,8 @@
 # Ride Saathi Android
 
+> V1 account/onboarding/places use Firebase-authenticated API calls. Speech APIs
+> remain outside the implemented backend contract. See [backend setup](../backend/README.md).
+
 Open this directory in Android Studio. The single `:app` module uses Kotlin and
 Jetpack Compose. See [ARCHITECTURE.md](ARCHITECTURE.md) for feature ownership,
 state, navigation and platform boundaries.
@@ -53,11 +56,25 @@ dependencies.
 
 ## Online speech
 
+Profile, Home, saved places and onboarding are persisted through `data/api`.
+Configure Google sign-in in Firebase, register the signing certificate for each
+application ID, and supply `google-services.json` with a Web OAuth client so
+`default_web_client_id` is generated. Credential Manager signs into Firebase;
+only Firebase ID tokens are sent to the backend. After bootstrap, the stored
+language and onboarding screen are authoritative. Permissions remain device-local.
+
+Data saves precede explicit onboarding transitions. Navigation is serialized;
+failed/ambiguous step writes require bootstrap recovery before another transition.
+Custom-place creation is never automatically retried. On an ambiguous create,
+refresh the list and review it before trying again. Android retains backend UUIDs
+and opaque provider IDs. Predictions resolve details only when selected. The old
+installation uploader is no longer started. Local records are not auto-imported.
+
 Spoken prompts prefer Azure neural speech via the backend at `API_BASE_URL`, with
 device TTS as a fallback. English, Hindi and Telugu voices are chosen by the
-server. No speech-provider key belongs in the APK. See [Online TTS](../docs/ONLINE_TTS.md)
+server. No speech-provider key belongs in the APK. See [Online TTS](../backend/README.md#rebuild-boundary)
 for backend configuration, privacy, cancellation behavior and device checks.
 
-Microphone input now uses the [Azure STT/LLM pipeline](../docs/AZURE_VOICE_PIPELINE.md).
+Microphone input now uses the [Azure STT/LLM pipeline](../backend/README.md#rebuild-boundary).
 An active voice session supports local barge-in with WebRTC VAD and hardware AEC,
 with a tap-to-interrupt fallback when echo cancellation is unavailable.

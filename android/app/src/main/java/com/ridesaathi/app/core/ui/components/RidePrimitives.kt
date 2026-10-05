@@ -83,23 +83,24 @@ internal fun RideSectionTitle(text: String) {
  * and the Settings language section render it; neither feature owns the list.
  */
 @Composable
-internal fun RideLanguageChoices(language: String, onSelect: (String) -> Unit) {
+internal fun RideLanguageChoices(language: String, onSelect: (String) -> Unit, illustrated: Boolean = false) {
     val options = listOf(
-        LanguageOption("en", "English", "A", RideColors.Mint),
+        LanguageOption("en", "English", "A", if (illustrated) Color(0xFF85DDBD) else RideColors.Mint),
         LanguageOption("hi", "हिन्दी", "हिं", RideColors.Orange),
         LanguageOption("te", "తెలుగు", "తె", Color(0xFF9A80EF))
     )
     Column(
         Modifier.selectableGroup(),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(if (illustrated) 7.dp else 12.dp)
     ) {
         options.forEach { option ->
             RideSelectionCard(
                 label = option.label,
+                illustrated = illustrated,
                 selected = language == option.code,
                 subtitle = when(option.code) { "hi" -> "बोलकर बुक करें"; "te" -> "మాట్లాడి బుక్ చేయండి"; else -> "Speak naturally" },
                 onSelect = { onSelect(option.code) }
-            ) { RideLanguageBadge(option.glyph, option.badgeColor) }
+            ) { RideLanguageBadge(option.glyph, option.badgeColor, illustrated, option.code == "en") }
         }
     }
 }

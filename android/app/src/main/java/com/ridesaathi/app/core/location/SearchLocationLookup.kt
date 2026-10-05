@@ -44,7 +44,7 @@ class SearchLocationLookup(private val context: Context) {
         try {
             val request = CurrentLocationRequest.Builder()
                 .setPriority(Priority.PRIORITY_BALANCED_POWER_ACCURACY)
-                .setMaxUpdateAgeMillis(120_000).setDurationMillis(8_000).build()
+                .setMaxUpdateAgeMillis(0).setDurationMillis(8_000).build()
             LocationServices.getFusedLocationProviderClient(context)
                 .getCurrentLocation(request, token.token)
                 .addOnSuccessListener { location ->

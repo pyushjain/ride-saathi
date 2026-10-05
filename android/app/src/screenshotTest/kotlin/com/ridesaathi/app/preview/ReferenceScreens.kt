@@ -11,8 +11,109 @@ import com.android.tools.screenshot.PreviewTest
 @Composable fun IntroReference() = IntroPreview()
 
 @PreviewTest
+@Preview(widthDp = 390, heightDp = 650, fontScale = 1f)
+@Composable fun IntroDesignReference() = IntroPreview()
+
+@PreviewTest
+@Preview(widthDp = 320, heightDp = 640, fontScale = 1.4f)
+@Composable fun IntroLargeText() = IntroPreview()
+
+@PreviewTest
+@Preview(widthDp = 780, heightDp = 390, fontScale = 1f)
+@Composable fun IntroLandscape() = IntroPreview()
+
+@PreviewTest
+@Preview(widthDp = 390, heightDp = 720, fontScale = 1f)
+@Composable fun FamilyDesignReference() = FamilyPreview()
+
+@PreviewTest
+@Preview(widthDp = 390, heightDp = 780, fontScale = 1f)
+@Composable fun FamilyTallPhone() = FamilyPreview()
+
+@PreviewTest
+@Preview(widthDp = 320, heightDp = 640, fontScale = 1.4f)
+@Composable fun FamilyLargeText() = FamilyPreview()
+
+@PreviewTest
+@Preview(widthDp = 390, heightDp = 780, fontScale = 1f)
+@Composable fun FamilyHindi() = FamilyPreview("hi")
+
+@PreviewTest
+@Preview(widthDp = 390, heightDp = 780, fontScale = 1f)
+@Composable fun FamilyTelugu() = FamilyPreview("te")
+
+@PreviewTest
+@Preview(widthDp = 390, heightDp = 720, fontScale = 1f)
+@Composable fun SayPlaceDesignReference() = SayPlacePreview()
+
+@PreviewTest
+@Preview(widthDp = 390, heightDp = 780, fontScale = 1f)
+@Composable fun SayPlaceTallPhone() = SayPlacePreview()
+
+@PreviewTest
+@Preview(widthDp = 320, heightDp = 640, fontScale = 1.4f)
+@Composable fun SayPlaceLargeText() = SayPlacePreview()
+
+@PreviewTest
+@Preview(widthDp = 390, heightDp = 780, fontScale = 1f)
+@Composable fun SayPlaceHindi() = SayPlacePreview("hi")
+
+@PreviewTest
+@Preview(widthDp = 390, heightDp = 780, fontScale = 1f)
+@Composable fun SayPlaceTelugu() = SayPlacePreview("te")
+
+@PreviewTest
+@Preview(widthDp = 390, heightDp = 720, fontScale = 1f)
+@Composable fun PickupDesignReference() = PickupPreview()
+
+@PreviewTest
+@Preview(widthDp = 390, heightDp = 780, fontScale = 1f)
+@Composable fun PickupTallPhone() = PickupPreview()
+
+@PreviewTest
+@Preview(widthDp = 320, heightDp = 640, fontScale = 1.4f)
+@Composable fun PickupLargeText() = PickupPreview()
+
+@PreviewTest
+@Preview(widthDp = 390, heightDp = 780, fontScale = 1f)
+@Composable fun PickupHindi() = PickupPreview("hi")
+
+@PreviewTest
+@Preview(widthDp = 390, heightDp = 780, fontScale = 1f)
+@Composable fun PickupTelugu() = PickupPreview("te")
+
+@PreviewTest
+@Preview(widthDp = 390, heightDp = 720, fontScale = 1f)
+@Composable fun UberFinishDesignReference() = UberFinishPreview()
+
+@PreviewTest
+@Preview(widthDp = 390, heightDp = 780, fontScale = 1f)
+@Composable fun UberFinishTallPhone() = UberFinishPreview()
+
+@PreviewTest
+@Preview(widthDp = 320, heightDp = 640, fontScale = 1.4f)
+@Composable fun UberFinishLargeText() = UberFinishPreview()
+
+@PreviewTest
+@Preview(widthDp = 390, heightDp = 780, fontScale = 1f)
+@Composable fun UberFinishHindi() = UberFinishPreview("hi")
+
+@PreviewTest
+@Preview(widthDp = 390, heightDp = 780, fontScale = 1f)
+@Composable fun UberFinishTelugu() = UberFinishPreview("te")
+
+@PreviewTest
+@Preview(widthDp = 390, heightDp = 720, fontScale = 1f)
+@Composable fun UberFinishNotInstalled() = UberFinishPreview(uberInstalled = false)
+
+@PreviewTest
 @Preview(widthDp = 390, heightDp = 780, fontScale = 1f)
 @Composable fun LanguageReference() = LanguagePreview()
+
+// Reference image's app viewport, excluding its decorative frame and system status bar.
+@PreviewTest
+@Preview(widthDp = 390, heightDp = 618, fontScale = 1f)
+@Composable fun LanguageDesignReference() = LanguagePreview()
 
 @PreviewTest
 @Preview(widthDp = 390, heightDp = 424, fontScale = 1f)

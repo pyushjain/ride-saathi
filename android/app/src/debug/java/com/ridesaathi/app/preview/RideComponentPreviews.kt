@@ -49,7 +49,7 @@ private fun ComponentsPreview() = ComponentShell {
         LargeButton(word("back"), onClick = {}, modifier = Modifier.weight(1f))
         LargeButton(word("yes"), onClick = {}, modifier = Modifier.weight(1f))
     }
-    RideLanguageChoices("hi") {}
+    RideLanguageChoices("hi", onSelect = {})
     PlaceRow(samplePlace, word) {}
     RideCandidateCard(word("home"), "1 Sample Road, Sample City", {}, home = true)
     RideLoadingState(word("searchingDestination"))

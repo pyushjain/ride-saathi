@@ -11,6 +11,14 @@ internal class RideController(private val app: AppSession) {
     private val pickup = PickupLocationLookup(app.activity)
 
     fun choose(place: SavedPlace, fromSearch: Boolean = false): Unit = with(app) {
+        if (!place.latitude.isFinite() || !place.longitude.isFinite()) {
+            account.resolve(com.ridesaathi.app.domain.model.PlaceCandidate(place.address, place.latitude, place.longitude,
+                place.provider, place.providerPlaceId, place.attributions)) { resolved ->
+                choose(place.copy(address = resolved.address, latitude = resolved.latitude, longitude = resolved.longitude,
+                    provider = resolved.provider, providerPlaceId = resolved.providerPlaceId, attributions = resolved.attributions), fromSearch)
+            }
+            return
+        }
         destination.cancelDestinationSearch(clear = !fromSearch)
         destination.searchSelection = fromSearch
         shared.cancelSharedLocation()

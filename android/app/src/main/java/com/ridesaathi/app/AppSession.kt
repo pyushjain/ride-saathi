@@ -9,6 +9,8 @@ import com.ridesaathi.app.core.deeplink.UberDeepLinkLauncher
 import com.ridesaathi.app.core.permissions.AppPermissions
 import com.ridesaathi.app.core.speech.TextToSpeechController
 import com.ridesaathi.app.data.local.LocalStore
+import com.ridesaathi.app.data.api.AccountController
+import com.ridesaathi.app.data.sync.SyncStatus
 import com.ridesaathi.app.feature.destination.DestinationSearchController
 import com.ridesaathi.app.feature.home.VoiceController
 import com.ridesaathi.app.feature.onboarding.OnboardingController
@@ -24,9 +26,16 @@ import com.ridesaathi.app.navigation.initialScreen
 /** Activity-lifetime composition root. Recreation intentionally abandons unfinished rides. */
 internal class AppSession(val activity: ComponentActivity) : DefaultLifecycleObserver {
     val store = LocalStore(activity)
+    val syncStatus: SyncStatus
+        get() = when {
+            account.busy -> SyncStatus.Syncing
+            account.ready && !account.needsRecovery -> SyncStatus.Synced
+            else -> SyncStatus.Unavailable
+        }
+    val account = AccountController(this)
     var profile by mutableStateOf(store.profile())
     var places by mutableStateOf(store.places())
-    var screen by mutableStateOf(initialScreen(profile, places))
+    var screen by mutableStateOf(if (AppDependencies.profileSyncEnabled) AppScreen.Onboarding else initialScreen(profile, places))
     var message by mutableStateOf("")
     val mapEndpoint = store.mapEndpoint()
     var foreground = false
@@ -35,7 +44,7 @@ internal class AppSession(val activity: ComponentActivity) : DefaultLifecycleObs
     var intent: Intent? = null
         private set
     val permissions = AppPermissions(activity)
-    val dependencies = AppDependencies(permissions)
+    val dependencies = AppDependencies(permissions, account.api)
     val speechOutput =
         TextToSpeechController(
             activity, { locale() }, { foreground && !isDestroyed }, BuildConfig.API_BASE_URL
@@ -78,6 +87,8 @@ internal class AppSession(val activity: ComponentActivity) : DefaultLifecycleObs
 
     override fun onResume(owner: LifecycleOwner) {
         foreground = true
+        onboarding.refreshPermissions()
+        if (AppDependencies.profileSyncEnabled) account.resume()
         voice.onResume()
     }
 
@@ -104,6 +115,8 @@ internal class AppSession(val activity: ComponentActivity) : DefaultLifecycleObs
 
     override fun onDestroy(owner: LifecycleOwner) {
         isDestroyed = true
+        store.onChanged = null
+        account.close()
         destination.cancelDestinationSearch()
         shared.cancelSharedLocation()
         editor.cancelAddressSearch()
@@ -115,6 +128,7 @@ internal class AppSession(val activity: ComponentActivity) : DefaultLifecycleObs
     }
 
     fun navigateBack() {
+        if (account.busy) return
         shared.cancelSharedLocation()
         when (screen) {
             AppScreen.Onboarding -> onboarding.back()
@@ -138,9 +152,7 @@ internal class AppSession(val activity: ComponentActivity) : DefaultLifecycleObs
 
     fun selectLanguage(code: String) {
         voice.endSession()
-        profile = profile.copy(language = code)
-        store.saveProfile(profile)
-        speechOutput.updateLanguage()
+        account.language(code)
         message = ""
     }
 }

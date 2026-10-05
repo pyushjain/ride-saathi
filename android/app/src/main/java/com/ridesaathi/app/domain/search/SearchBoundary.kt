@@ -27,5 +27,5 @@ object SearchBoundary {
 
     /** Preserve relevance order while rejecting distant or invalid coordinates. */
     fun filter(center: PlaceCandidate, candidates: List<PlaceCandidate>): List<PlaceCandidate> =
-        candidates.filter { contains(center, it) }
+        candidates.filter { valid(it) && contains(center, it) }
 }

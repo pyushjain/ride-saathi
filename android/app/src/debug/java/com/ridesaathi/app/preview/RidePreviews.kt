@@ -19,6 +19,7 @@ import com.ridesaathi.app.feature.ride.*
 import com.ridesaathi.app.feature.settings.SettingsScreen
 import com.ridesaathi.app.feature.sharedlocation.ClarificationScreen
 import com.ridesaathi.app.feature.tutorial.TutorialController
+import com.ridesaathi.app.feature.tutorial.onboardingSlides
 import com.ridesaathi.app.localization.Words
 
 private val previewHome =
@@ -33,11 +34,11 @@ private val word: (String) -> String = { Words.get("en", it) }
 
 /** Fake fixtures above are preview-only; runtime screens are always driven by real state. */
 @Composable
-private fun PreviewShell(scroll: Boolean = false, home: Boolean = false, intro: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+private fun PreviewShell(scroll: Boolean = false, home: Boolean = false, intro: Boolean = false, language: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     RideTheme {
         Surface(color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxSize()) {
-                RideScreenHeader(onBack = if (home || intro) null else ({}), backLabel = word("back"), brandAtStart = home, trailing = { if (home) FilledTonalIconButton(onClick = {}, colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = com.ridesaathi.app.core.ui.theme.RideColors.Mint)) { Text("P") } })
+                if (!intro) RideScreenHeader(modifier = if (language) Modifier.height(50.dp) else Modifier, onBack = if (home || language) null else ({}), backLabel = word("back"), brandAtStart = home, trailing = { if (home) FilledTonalIconButton(onClick = {}, colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = com.ridesaathi.app.core.ui.theme.RideColors.Mint)) { Text("P") } })
                 Column(
                     Modifier.weight(1f)
                         .then(if (scroll) Modifier.verticalScroll(rememberScrollState()).padding(24.dp) else Modifier),
@@ -50,9 +51,9 @@ private fun PreviewShell(scroll: Boolean = false, home: Boolean = false, intro: 
 }
 
 @Composable
-private fun SetupPreview(step: OnboardingStep, name: String = "Piyush Jain") = PreviewShell(intro = step == OnboardingStep.Introduction) {
+private fun SetupPreview(step: OnboardingStep, name: String = "Piyush Jain") = PreviewShell(intro = step == OnboardingStep.Introduction, language = step == OnboardingStep.Language) {
     OnboardingScreen(
-        step, 0, List(3) { TutorialController.TutorialSlide("mic", "introAboutTitle", "introAboutBody") },
+        step, 0, onboardingSlides(),
         Profile(name = if (step == OnboardingStep.Name) name else ""), emptyList(), true, word,
         {}, {}, {}, {}, {}, {}, {}, Modifier.fillMaxSize()
     )
@@ -61,8 +62,45 @@ private fun SetupPreview(step: OnboardingStep, name: String = "Piyush Jain") = P
 @Preview(name = "Introduction", widthDp = 390, heightDp = 780)
 @Composable internal fun IntroPreview() = SetupPreview(OnboardingStep.Introduction)
 
+@Composable
+internal fun FamilyPreview(language: String = "en") = PreviewShell(intro = true) {
+    OnboardingScreen(
+        OnboardingStep.Introduction, 1,
+        onboardingSlides(),
+        Profile(language = language), emptyList(), true, { Words.get(language, it) },
+        {}, {}, {}, {}, {}, {}, {}, Modifier.fillMaxSize()
+    )
+}
+
+@Composable
+internal fun SayPlacePreview(language: String = "en") = PreviewShell(intro = true) {
+    OnboardingScreen(
+        OnboardingStep.Introduction, 2, onboardingSlides(),
+        Profile(language = language), emptyList(), true, { Words.get(language, it) },
+        {}, {}, {}, {}, {}, {}, {}, Modifier.fillMaxSize()
+    )
+}
+
+@Composable
+internal fun PickupPreview(language: String = "en") = PreviewShell(intro = true) {
+    OnboardingScreen(
+        OnboardingStep.Introduction, 3, onboardingSlides(),
+        Profile(language = language), emptyList(), true, { Words.get(language, it) },
+        {}, {}, {}, {}, {}, {}, {}, Modifier.fillMaxSize()
+    )
+}
+
 @Preview(name = "Language", widthDp = 390, heightDp = 780)
 @Composable internal fun LanguagePreview() = SetupPreview(OnboardingStep.Language)
+
+@Composable
+internal fun UberFinishPreview(language: String = "en", uberInstalled: Boolean = true) = PreviewShell(intro = true) {
+    OnboardingScreen(
+        OnboardingStep.Introduction, 4, onboardingSlides(),
+        Profile(language = language), emptyList(), uberInstalled, { Words.get(language, it) },
+        {}, {}, {}, {}, {}, {}, {}, Modifier.fillMaxSize()
+    )
+}
 
 @Preview(name = "Name", widthDp = 390, heightDp = 780)
 @Preview(name = "Name large text", widthDp = 320, heightDp = 640, fontScale = 1.6f)

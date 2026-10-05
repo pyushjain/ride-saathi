@@ -87,18 +87,10 @@ internal class SharedLocationController(private val app: AppSession) {
     ): Unit = with(app) {
         cancelSharedSearchLocation = dependencies.destinationLocationLookup { center ->
             if (generation != sharedLocationGeneration || isDestroyed) return@destinationLocationLookup
-            if (center == null || !SearchBoundary.valid(center)) {
-                state.resolvingSharedLocation = false
-                message = word("searchLocationRequired")
-                return@destinationLocationLookup
-            }
             val provider = dependencies.searchProvider(center)
             sharedLocationThread = Thread {
                 val result = runCatching {
-                    SearchBoundary.filter(
-                        center,
-                        provider.search(destination.query, language)
-                    )
+                    provider.search(destination.query, language)
                 }
                 sharedLocationHandler.post {
                     if (generation != sharedLocationGeneration || isDestroyed) return@post
@@ -115,7 +107,9 @@ internal class SharedLocationController(private val app: AppSession) {
                                     emptyList(),
                                     place.address,
                                     place.latitude,
-                                    place.longitude
+                                    place.longitude,
+                                    provider = place.provider, providerPlaceId = place.providerPlaceId,
+                                    attributions = place.attributions
                                 )
                             }
                             screen = AppScreen.SharedChoices

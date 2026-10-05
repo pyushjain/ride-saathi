@@ -9,6 +9,17 @@ import org.json.JSONObject
 
 class LocalStore(context: Context) {
     private val prefs = context.getSharedPreferences("ride_saathi", Context.MODE_PRIVATE)
+    var onChanged: (() -> Unit)? = null
+
+    internal fun syncSnapshot(): com.ridesaathi.app.data.sync.ProfileSnapshot = synchronized(syncLock) {
+        com.ridesaathi.app.data.sync.ProfileSnapshot(prefs.getLong("sync_revision", 1L), profile(), places())
+    }
+
+    fun permissionsReviewed(): Boolean = prefs.getBoolean("permissions_reviewed", false)
+
+    fun markPermissionsReviewed() {
+        prefs.edit().putBoolean("permissions_reviewed", true).apply()
+    }
 
     fun mapEndpoint(): String =
         prefs.getString("map_endpoint", ProviderEndpoints.MAP) ?: ProviderEndpoints.MAP
@@ -20,7 +31,11 @@ class LocalStore(context: Context) {
     }
 
     fun saveProfile(profile: Profile) {
-        prefs.edit().putString("profile", serializeProfile(profile)).apply()
+        synchronized(syncLock) {
+            prefs.edit().putString("profile", serializeProfile(profile))
+                .putLong("sync_revision", prefs.getLong("sync_revision", 1L) + 1).apply()
+        }
+        onChanged?.invoke()
     }
 
     fun places(): List<SavedPlace> = try {
@@ -32,7 +47,9 @@ class LocalStore(context: Context) {
                 id = item.getString("id"), name = item.getString("name"),
                 aliases = (0 until aliases.length()).map { aliases.getString(it) },
                 address = item.getString("address"), latitude = item.getDouble("latitude"),
-                longitude = item.getDouble("longitude"), isHome = item.optBoolean("isHome")
+                longitude = item.getDouble("longitude"), isHome = item.optBoolean("isHome"),
+                provider = item.optString("provider").takeIf { it.isNotBlank() && it != "null" },
+                providerPlaceId = item.optString("providerPlaceId").takeIf { it.isNotBlank() && it != "null" }
             )
         }
     } catch (_: Exception) {
@@ -46,13 +63,18 @@ class LocalStore(context: Context) {
                 JSONObject().put("id", place.id).put("name", place.name)
                     .put("aliases", JSONArray(place.aliases)).put("address", place.address)
                     .put("latitude", place.latitude).put("longitude", place.longitude)
-                    .put("isHome", place.isHome)
+                    .put("isHome", place.isHome).put("provider", place.provider).put("providerPlaceId", place.providerPlaceId)
             )
         }
-        prefs.edit().putString("places", items.toString()).apply()
+        synchronized(syncLock) {
+            prefs.edit().putString("places", items.toString())
+                .putLong("sync_revision", prefs.getLong("sync_revision", 1L) + 1).apply()
+        }
+        onChanged?.invoke()
     }
 
     companion object {
+        private val syncLock = Any()
         fun parseProfile(json: String): Profile {
             val data = JSONObject(json)
             return Profile(

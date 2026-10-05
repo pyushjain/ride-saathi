@@ -28,7 +28,8 @@ internal class DestinationSearchController(private val app: AppSession) {
             is DestinationSearchAction.EditQuery -> {
                 app.voice.stopListening()
                 app.stopPrompt()
-                destinationSearch = destinationSearch?.copy(query = action.query, error = null)
+                cancelDestinationSearch(clear = false)
+                destinationSearch = destinationSearch?.copy(query = action.query, candidates = emptyList(), error = null)
             }
 
             is DestinationSearchAction.Select -> chooseSearchResult(action.index)
@@ -60,7 +61,7 @@ internal class DestinationSearchController(private val app: AppSession) {
         message = ""
         screen = AppScreen.DestinationSearch
         val query = if (extractPhrase) DestinationQuery.extract(raw) else raw.trim()
-            .takeIf { it.length >= 3 }
+            .takeIf { it.length >= 2 }
         if (query == null) {
             destinationSearch =
                 DestinationSearchState(query = raw, editing = true, error = "searchClearer")
@@ -73,22 +74,10 @@ internal class DestinationSearchController(private val app: AppSession) {
         val language = profile.language
         cancelSearchLocation = dependencies.destinationLocationLookup { location ->
             if (generation != destinationSearchGeneration || screen != AppScreen.DestinationSearch || isDestroyed) return@destinationLocationLookup
-            if (location == null || !SearchBoundary.valid(location)) {
-                destinationSearch = destinationSearch?.copy(
-                    loading = false,
-                    error = "searchLocationRequired",
-                    retryable = true
-                )
-                speak(word("searchLocationRequired"))
-                return@destinationLocationLookup
-            }
             val provider = dependencies.destinationSearchProvider(location)
             destinationSearchThread = Thread {
                 val result = runCatching {
-                    SearchBoundary.filter(
-                        location,
-                        provider.search(query, language)
-                    )
+                    provider.search(query, language)
                 }
                 runOnUiThread {
                     if (generation != destinationSearchGeneration || screen != AppScreen.DestinationSearch || isDestroyed) return@runOnUiThread
@@ -173,7 +162,9 @@ internal class DestinationSearchController(private val app: AppSession) {
         ride.choose(
             SavedPlace(
                 "searched-destination", candidate.address.substringBefore(','), emptyList(),
-                candidate.address, candidate.latitude, candidate.longitude
+                candidate.address, candidate.latitude, candidate.longitude,
+                provider = candidate.provider, providerPlaceId = candidate.providerPlaceId,
+                attributions = candidate.attributions
             ), fromSearch = true
         )
     }

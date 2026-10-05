@@ -82,9 +82,9 @@ internal fun AddressPicker(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 if (state.searchResults.isEmpty() && !state.searching && !state.searchPending) {
-                    item { RideEmptyState(word(if (state.searchQuery.length >= 3) "noResults" else "addressSearchHint")) }
+                    item { RideEmptyState(word(if (state.searchQuery.length >= 2) "noResults" else "addressSearchHint")) }
                 }
-                items(state.searchResults, key = { it.address }) { result ->
+                items(state.searchResults, key = { (it.provider.orEmpty() + it.providerPlaceId.orEmpty()).ifBlank { it.address } }) { result ->
                     AddressResultRow(result, word, result == state.searchResults.first()) {
                         focusManager.clearFocus()
                         onAction(PlaceEditorAction.SelectAddress(result))
@@ -97,8 +97,7 @@ internal fun AddressPicker(
                     state.searchResults.firstOrNull()?.let { onAction(PlaceEditorAction.SelectAddress(it)) }
                 })
             }
-            Text(word("searchAttribution"), style = MaterialTheme.typography.labelSmall, color = RideColors.Slate,
-                modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 12.dp))
+
         }
     }
 }

@@ -64,7 +64,7 @@ class AddressSearchTest {
     }
 
     private fun provider(search: (String) -> List<PlaceCandidate>) {
-        val factory: (PlaceCandidate) -> PlaceSearchProvider = {
+        val factory: (PlaceCandidate?) -> PlaceSearchProvider = {
             object : PlaceSearchProvider {
                 override fun search(query: String, language: String): List<PlaceCandidate> {
                     queries.add(query)
@@ -90,7 +90,7 @@ class AddressSearchTest {
         val local = PlaceCandidate("Clinic, Mumbai", 19.08, 72.89)
         val lookup: ((PlaceCandidate?) -> Unit) -> (() -> Unit) =
             { callback -> callback(current); {} }
-        val factory: (PlaceCandidate) -> PlaceSearchProvider = { center ->
+        val factory: (PlaceCandidate?) -> PlaceSearchProvider = { center ->
             assertEquals(current, center)
             object : PlaceSearchProvider {
                 override fun search(query: String, language: String) = listOf(

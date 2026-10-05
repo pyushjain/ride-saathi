@@ -89,7 +89,7 @@ class SharedLocationFlowTest {
     @Test
     fun addressLinkRequiresChoosingSearchResultBeforeConfirmation() {
         resolver { "https://www.google.com/maps/place/Charminar,+Hyderabad/data=!4m2!3m1!1splace-id" }
-        val factory: (PlaceCandidate) -> PlaceSearchProvider = {
+        val factory: (PlaceCandidate?) -> PlaceSearchProvider = {
             object : PlaceSearchProvider {
                 override fun search(query: String, language: String): List<PlaceCandidate> {
                     assertEquals("Charminar", query)

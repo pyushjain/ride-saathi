@@ -74,7 +74,7 @@ class DestinationSearchFlowTest {
     }
 
     private fun provider(search: (String, String) -> List<PlaceCandidate>) {
-        val factory: (PlaceCandidate) -> PlaceSearchProvider = {
+        val factory: (PlaceCandidate?) -> PlaceSearchProvider = {
             object : PlaceSearchProvider {
                 override fun search(query: String, language: String) = search(query, language)
             }
@@ -185,7 +185,7 @@ class DestinationSearchFlowTest {
         val captured = mutableListOf<PlaceCandidate?>()
         val current = PlaceCandidate("", 19.076, 72.8777)
         val local = PlaceCandidate("Apollo Hospital, Mumbai", 19.08, 72.89)
-        val factory: (PlaceCandidate) -> PlaceSearchProvider = { center ->
+        val factory: (PlaceCandidate?) -> PlaceSearchProvider = { center ->
             captured.add(center)
             object : PlaceSearchProvider {
                 override fun search(query: String, language: String) = candidates + local

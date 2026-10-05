@@ -1,5 +1,7 @@
 # Android architecture
 
+> Account/onboarding/places now use the V1 API; speech APIs remain outside this contract.
+
 Ride Saathi remains one Gradle application module (`:app`, namespace/application ID
 `com.ridesaathi.app`). The refactor follows the existing flows rather than adding a
 navigation framework, dependency-injection framework, or storage migration.
@@ -26,6 +28,8 @@ Under `app/src/main/java/com/ridesaathi/app/`:
 | `domain/search` | Provider contract, matching/transliteration, travel phrases, choices and 50 km boundary |
 | `domain/sharedlocation` | Pure supported-link/coordinate/address parsing |
 | `data/local` | Existing SharedPreferences/JSON storage |
+| `data/api` | Firebase authentication, contract DTOs, serialized account writes and recovery |
+| `data/sync` | Legacy snapshot helpers; uploader is not started |
 | `data/places` | Backend HTTP implementation and map-preview URL provider |
 | `data/speech` | Bounded, cancellable backend POST returning in-memory speech audio |
 | `data/sharedlocation` | Bounded, host-restricted Google Maps redirect resolution |
@@ -78,7 +82,9 @@ Its Back action moves through stages and tutorial pages without completing setup
   Uber still owns booking and payment.
 - Profile/place mutations go through `LocalStore`. Preference file `ride_saathi`,
   keys `profile`, `places`, `map_endpoint`, JSON fields, aliases, IDs, language and
-  tutorial defaults are unchanged. No existing data migration is needed.
+  tutorial defaults are unchanged. Local saves retain the existing revision counter for compatibility.
+  `AppSession` uses `AccountController` for explicit server writes and bootstrap recovery;
+  legacy local records are not uploaded automatically. See [profile sync](../backend/README.md#rebuild-boundary).
 - All existing localization keys are retained, with setup copy added in each language. Runtime language selection and
   English/unknown-key fallback are unchanged.
 
@@ -111,6 +117,6 @@ callbacks/interfaces before splitting Gradle modules. SharedPreferences and
 bounded worker threads remain: this refactor preserves their existing format,
 debounce and cancellation behavior. No new runtime dependencies were needed.
 
-Azure voice turns and interruption rules are documented in [Azure voice pipeline](../docs/AZURE_VOICE_PIPELINE.md). Microphone capture uses one worker and bounded memory;
+Azure voice turns and interruption rules are documented in [Azure voice pipeline](../backend/README.md#rebuild-boundary). Microphone capture uses one worker and bounded memory;
 turn and playback cancellation invalidate late results independently. The pinned
 WebRTC VAD dependency is resolved from a group-restricted JitPack repository.

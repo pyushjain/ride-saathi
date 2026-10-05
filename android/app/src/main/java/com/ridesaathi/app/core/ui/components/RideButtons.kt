@@ -62,11 +62,13 @@ internal fun RideSelectionCard(
     onSelect: () -> Unit,
     modifier: Modifier = Modifier,
     subtitle: String = "",
+    illustrated: Boolean = false,
     badge: @Composable () -> Unit
 ) {
     Surface(
         shape = RideShapes.medium,
-        color = if (selected) RideColors.Mint.copy(alpha = .15f) else MaterialTheme.colorScheme.surface,
+        color = if (illustrated) (if (selected) Color(0xFFF8FCFA) else Color(0xFFFFFDFC))
+            else if (selected) RideColors.Mint.copy(alpha = .15f) else MaterialTheme.colorScheme.surface,
         border = BorderStroke(
             1.dp,
             if (selected) RideColors.SelectedBorder else RideColors.Border
@@ -76,15 +78,15 @@ internal fun RideSelectionCard(
         Row(
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = 72.dp)
+                .heightIn(min = if (illustrated) 64.dp else 72.dp)
                 .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
-                .padding(horizontal = 18.dp, vertical = 14.dp),
+                .padding(horizontal = 18.dp, vertical = if (illustrated) 10.dp else 14.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+            horizontalArrangement = Arrangement.spacedBy(if (illustrated) 22.dp else 16.dp)
         ) {
             badge()
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(label, style = MaterialTheme.typography.titleMedium)
+                Text(label, style = if (illustrated) MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) else MaterialTheme.typography.titleMedium)
                 if (subtitle.isNotEmpty()) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = RideColors.Slate)
             }
             Box(Modifier.size(24.dp).clip(CircleShape)
@@ -98,10 +100,10 @@ internal fun RideSelectionCard(
 
 /** Rounded-square script badge; a distinct tint per row keeps the three options distinguishable. */
 @Composable
-internal fun RideLanguageBadge(glyph: String, color: Color) {
+internal fun RideLanguageBadge(glyph: String, color: Color, illustrated: Boolean = false, latin: Boolean = color == RideColors.Mint) {
     Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(15.dp), color = color) {
-        Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-            Text(glyph, fontSize = 27.sp, color = if (color == RideColors.Mint) RideColors.Emerald else Color.White)
+        Box(Modifier.size(if (illustrated) 42.dp else 44.dp), contentAlignment = Alignment.Center) {
+            Text(glyph, fontSize = 27.sp, color = if (latin) RideColors.Emerald else Color.White)
         }
     }
 }

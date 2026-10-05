@@ -56,7 +56,6 @@ internal fun DestinationSearchScreen(
         RideSecondaryButton(word("searchAgain"), onClick = { onAction(DestinationSearchAction.Again) })
         if (state.retryable) LargeButton(word("retry")) { onAction(DestinationSearchAction.Search) }
     }
-    Text(word("searchAttribution"), style = MaterialTheme.typography.bodySmall)
 }
 
 internal sealed interface DestinationSearchAction {
