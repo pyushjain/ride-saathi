@@ -6,14 +6,11 @@ import firebase_admin
 import httpx
 from firebase_admin import auth, credentials
 
-
 # -----------------------------------
 # Firebase Admin initialization
 # -----------------------------------
 
-service_account = json.loads(
-    os.environ["FIREBASE_SERVICE_ACCOUNT_JSON"]
-)
+service_account = json.loads(os.environ["FIREBASE_SERVICE_ACCOUNT_JSON"])
 
 cred = credentials.Certificate(service_account)
 
@@ -24,7 +21,7 @@ firebase_admin.initialize_app(
     },
 )
 
-UID = "ride-saathi-backend-test"
+UID = "ride-saathi-backend-test-user-1"
 
 
 # -----------------------------------
@@ -80,8 +77,7 @@ response = httpx.post(
 
 if response.is_error:
     print(
-        f"Firebase token exchange failed: "
-        f"{response.status_code} {response.text}",
+        f"Firebase token exchange failed: " f"{response.status_code} {response.text}",
         file=sys.stderr,
     )
 
