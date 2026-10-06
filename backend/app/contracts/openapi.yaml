@@ -1,7 +1,7 @@
 openapi: 3.1.1
 info:
-  title: Ride Saathi — Authentication, Onboarding & Places API
-  version: 1.1.0
+  title: Ride Saathi — Authentication, Onboarding, Places & Voice API
+  version: 1.2.0
   description: 'Target V1 contract. Read ride-saathi-api-spec.md for transactional, ownership and Android
     navigation rules. All requests use Firebase bearer tokens; all responses include X-Request-ID and
     Cache-Control: no-store. Strict JSON bodies: unknown fields, explicit nulls and invalid types are
@@ -18,6 +18,7 @@ tags:
 - name: Home
 - name: Saved places
 - name: Places
+- name: Voice
 paths:
   /v1/user:
     post:
@@ -603,11 +604,12 @@ paths:
       tags:
       - Places
       summary: Search normalized place predictions
-      description: Search Ola. Coordinates
-        and radius restrict results using strictbounds; default radius is 50 km. Current latitude and longitude are both required. Trim q before validation. Keep provider ranking, exclude query-only predictions, deduplicate
-        provider-ID pairs, return at most limit. Include a usable address and coordinates from each Ola prediction; omit results without them. No fallback. Empty matches are
-        200. No user/onboarding writes. Unknown query fields are 422; total provider deadline default
-        5 seconds.
+      description: Search Ola. Coordinates and radius restrict results using strictbounds; default radius
+        is 50 km. Current latitude and longitude are both required. Trim q before validation. Keep provider
+        ranking, exclude query-only predictions, deduplicate provider-ID pairs, return at most limit.
+        Include a usable address and coordinates from each Ola prediction; omit results without them.
+        No fallback. Empty matches are 200. No user/onboarding writes. Unknown query fields are 422; total
+        provider deadline default 5 seconds.
       responses:
         '200':
           description: Normalized predictions; may be empty.
@@ -682,6 +684,441 @@ paths:
           maximum: 5
           default: 5
         description: Maximum suggestions to return; providers may return fewer.
+  /v1/voice/sessions:
+    post:
+      operationId: createVoiceSession
+      tags:
+      - Voice
+      responses:
+        '201':
+          description: New session; bot may still be starting.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionCredentials'
+        '200':
+          description: Existing session replay; token may differ but expiry is unchanged.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionCredentials'
+        '400':
+          description: Request rejected or service unavailable; see error.code. A 503 after admission
+            includes details.session_id; retry the same key.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Request rejected or service unavailable; see error.code. A 503 after admission
+            includes details.session_id; retry the same key.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Request rejected or service unavailable; see error.code. A 503 after admission
+            includes details.session_id; retry the same key.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Request rejected or service unavailable; see error.code. A 503 after admission
+            includes details.session_id; retry the same key.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          description: Request rejected or service unavailable; see error.code. A 503 after admission
+            includes details.session_id; retry the same key.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Request rejected or service unavailable; see error.code. A 503 after admission
+            includes details.session_id; retry the same key.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Request rejected or service unavailable; see error.code. A 503 after admission
+            includes details.session_id; retry the same key.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Request rejected or service unavailable; see error.code. A 503 after admission
+            includes details.session_id; retry the same key.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Request rejected or service unavailable; see error.code. A 503 after admission
+            includes details.session_id; retry the same key.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+            Retry-After:
+              schema:
+                type: string
+              description: Seconds before retrying with the same key.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSession'
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      description: 'Requires completed onboarding. Location must be no older than 120 seconds, no more
+        than 30 seconds in the future, and accuracy <=200m. One live session per user. UUID keys are scoped
+        to the user and normalized payload. Same key replays; changed payload or closed session returns
+        409. Provisioning waits at most 15 seconds, then 503 VOICE_SESSION_PENDING with Retry-After: 2.
+        Retry the same key. Room expiry is ten minutes from creation.'
+  /v1/voice/sessions/{session_id}:
+    get:
+      operationId: getVoiceSession
+      tags:
+      - Voice
+      responses:
+        '200':
+          description: Owned session status; excludes meeting credentials and location.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionStatus'
+        '400':
+          description: Request rejected or service unavailable; see error.code. A 503 after admission
+            includes details.session_id; retry the same key.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Request rejected or service unavailable; see error.code. A 503 after admission
+            includes details.session_id; retry the same key.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Request rejected or service unavailable; see error.code. A 503 after admission
+            includes details.session_id; retry the same key.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Request rejected or service unavailable; see error.code. A 503 after admission
+            includes details.session_id; retry the same key.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          description: Request rejected or service unavailable; see error.code. A 503 after admission
+            includes details.session_id; retry the same key.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Request rejected or service unavailable; see error.code. A 503 after admission
+            includes details.session_id; retry the same key.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Request rejected or service unavailable; see error.code. A 503 after admission
+            includes details.session_id; retry the same key.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Request rejected or service unavailable; see error.code. A 503 after admission
+            includes details.session_id; retry the same key.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Request rejected or service unavailable; see error.code. A 503 after admission
+            includes details.session_id; retry the same key.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      parameters:
+      - &id001
+        name: session_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /v1/voice/sessions/{session_id}/end:
+    post:
+      operationId: endVoiceSession
+      tags:
+      - Voice
+      responses:
+        '200':
+          description: Already terminal.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionStatus'
+        '202':
+          description: Shutdown requested.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionStatus'
+        '400':
+          description: Request rejected or service unavailable; see error.code. A 503 after admission
+            includes details.session_id; retry the same key.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Request rejected or service unavailable; see error.code. A 503 after admission
+            includes details.session_id; retry the same key.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Request rejected or service unavailable; see error.code. A 503 after admission
+            includes details.session_id; retry the same key.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Request rejected or service unavailable; see error.code. A 503 after admission
+            includes details.session_id; retry the same key.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          description: Request rejected or service unavailable; see error.code. A 503 after admission
+            includes details.session_id; retry the same key.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Request rejected or service unavailable; see error.code. A 503 after admission
+            includes details.session_id; retry the same key.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Request rejected or service unavailable; see error.code. A 503 after admission
+            includes details.session_id; retry the same key.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Request rejected or service unavailable; see error.code. A 503 after admission
+            includes details.session_id; retry the same key.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Request rejected or service unavailable; see error.code. A 503 after admission
+            includes details.session_id; retry the same key.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EndSession'
+      parameters:
+      - *id001
 components:
   securitySchemes:
     FirebaseBearer:
@@ -721,8 +1158,8 @@ components:
       minLength: 1
       maxLength: 32
       pattern: ^[a-z][a-z0-9_-]{0,31}$
-      description: Extensible registered provider key. Currently only ola. Unknown keys are rejected
-        on input; clients must not use an exhaustive enum.
+      description: Extensible registered provider key. Currently only ola. Unknown keys are rejected on
+        input; clients must not use an exhaustive enum.
       examples:
       - ola
     ProviderPlaceId:
@@ -1213,14 +1650,29 @@ components:
           - PLACES_TIMEOUT
           - ROUTE_NOT_FOUND
           - METHOD_NOT_ALLOWED
+          - ONBOARDING_INCOMPLETE
+          - IDEMPOTENCY_CONFLICT
+          - VOICE_SESSION_CLOSED
+          - VOICE_SESSION_ALREADY_ACTIVE
+          - VOICE_SESSION_PENDING
+          - VOICE_SESSION_NOT_FOUND
         message:
           type: string
           minLength: 1
           maxLength: 1024
         details:
-          type: array
-          items:
-            $ref: '#/components/schemas/ErrorDetail'
+          oneOf:
+          - type: array
+            items:
+              $ref: '#/components/schemas/ErrorDetail'
+          - type: object
+            additionalProperties: false
+            required:
+            - session_id
+            properties:
+              session_id:
+                type: string
+                format: uuid
         request_id:
           type: string
           minLength: 1
@@ -1237,6 +1689,174 @@ components:
           $ref: '#/components/schemas/ApiError'
       required:
       - error
+    Location:
+      additionalProperties: false
+      properties:
+        latitude:
+          maximum: 90
+          minimum: -90
+          title: Latitude
+          type: number
+        longitude:
+          maximum: 180
+          minimum: -180
+          title: Longitude
+          type: number
+        accuracy_m:
+          maximum: 200
+          minimum: 0
+          title: Accuracy M
+          type: number
+        captured_at:
+          format: date-time
+          title: Captured At
+          type: string
+      required:
+      - latitude
+      - longitude
+      - accuracy_m
+      - captured_at
+      title: Location
+      type: object
+    CreateSession:
+      additionalProperties: false
+      properties:
+        location:
+          $ref: '#/components/schemas/Location'
+      required:
+      - location
+      title: CreateSession
+      type: object
+    EndSession:
+      additionalProperties: false
+      properties: {}
+      title: EndSession
+      type: object
+    Transport:
+      additionalProperties: false
+      properties:
+        type:
+          const: daily
+          default: daily
+          title: Type
+          type: string
+        room_url:
+          title: Room Url
+          type: string
+        token:
+          title: Token
+          type: string
+        expires_at:
+          format: date-time
+          title: Expires At
+          type: string
+      required:
+      - room_url
+      - token
+      - expires_at
+      title: Transport
+      type: object
+    SessionCredentials:
+      additionalProperties: false
+      properties:
+        id:
+          format: uuid
+          title: Id
+          type: string
+        status:
+          enum:
+          - CREATED
+          - STARTING
+          - READY
+          - ACTIVE
+          - STOPPING
+          - ENDED
+          - FAILED
+          - EXPIRED
+          title: Status
+          type: string
+        transport:
+          $ref: '#/components/schemas/Transport'
+      required:
+      - id
+      - status
+      - transport
+      title: SessionCredentials
+      type: object
+    SessionStatus:
+      additionalProperties: false
+      properties:
+        id:
+          format: uuid
+          title: Id
+          type: string
+        status:
+          enum:
+          - CREATED
+          - STARTING
+          - READY
+          - ACTIVE
+          - STOPPING
+          - ENDED
+          - FAILED
+          - EXPIRED
+          title: Status
+          type: string
+        language:
+          enum:
+          - en
+          - hi
+          - te
+          title: Language
+          type: string
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        updated_at:
+          format: date-time
+          title: Updated At
+          type: string
+        expires_at:
+          format: date-time
+          title: Expires At
+          type: string
+        bot_ready_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Bot Ready At
+        started_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Started At
+        ended_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Ended At
+        end_reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: End Reason
+      required:
+      - id
+      - status
+      - language
+      - created_at
+      - updated_at
+      - expires_at
+      - bot_ready_at
+      - started_at
+      - ended_at
+      - end_reason
+      title: SessionStatus
+      type: object
   responses:
     InvalidJson:
       description: Malformed JSON syntax.

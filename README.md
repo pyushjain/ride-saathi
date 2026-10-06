@@ -26,7 +26,9 @@ Ride Saathi currently includes:
 
 The backend implements the V1 onboarding, account, saved-place and places APIs with
 PostgreSQL and Firebase authentication. Online speech remains outside this contract.
-See [backend setup](backend/README.md).
+The backend also includes private Daily voice sessions and a self-hosted Pipecat
+worker with location context; Android voice integration and STT/LLM/TTS follow later.
+See [backend setup](backend/README.md) and the [voice session guide](docs/api/voice-sessions.md).
 
 ## What It Does Not Do
 
@@ -78,7 +80,7 @@ lives in `android/`.
 | `website/` | Responsive Ride Saathi showcase site (plain HTML, CSS, and JavaScript) |
 | `android/` | Complete Android Studio/Gradle project, including the app module and wrapper |
 | `android/app/` | Android app, Compose UI, domain logic, map assets, JVM and instrumentation tests |
-| `backend/` | FastAPI V1 account/onboarding/places API, migrations and tests |
+| `backend/` | FastAPI V1 account/onboarding/places/voice API, Pipecat worker, migrations and tests |
 | `docs/` | Product, pilot-testing, validation, and codebase guides |
 
 ## Website
@@ -188,7 +190,7 @@ Useful full-check command set:
 ```sh
 ./android/gradlew -p android :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:lintDebug
 node --test android/app/src/test/js/map-preview.test.cjs
-cd backend && uv run --locked pytest -q
+cd backend && uv run --locked --extra voice pytest -q
 ```
 
 Connected tests and live checks still matter because speech recognition, TTS timing, device permissions, GPS behavior, map tile loading, and the final Uber screen depend on the phone and environment.

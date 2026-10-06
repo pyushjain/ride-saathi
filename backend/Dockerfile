@@ -13,8 +13,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 COPY pyproject.toml uv.lock .python-version ./
+ARG INSTALL_VOICE=false
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --locked --no-dev
+    if [ "$INSTALL_VOICE" = "true" ]; then uv sync --locked --no-dev --extra voice; else uv sync --locked --no-dev; fi
 
 COPY app ./app
 COPY alembic.ini ./

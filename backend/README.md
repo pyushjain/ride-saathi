@@ -1,10 +1,11 @@
 # Ride Saathi V1 API
 
-FastAPI implements the eleven authentication, onboarding, saved-place and places
-operations in [the contract](../docs/api/ride-saathi-onboarding-api-spec.md).
+FastAPI implements authentication, onboarding, saved-place, places, and voice session
+operations. See the [account contract](../docs/api/ride-saathi-onboarding-api-spec.md)
+and [voice session guide](../docs/api/voice-sessions.md).
 `GET /health` remains a credential-free liveness check. `/docs` and `/openapi.json`
-serve the supplied OpenAPI 3.1.1 contract. `app/contracts/openapi.yaml` is its packaged copy;
-contract tests reject drift and verify route operation IDs and live response schemas.
+serve the canonical OpenAPI 3.1.1 contract in `app/contracts/openapi.yaml`;
+contract tests verify route operation IDs and live response schemas.
 
 ## Code organization
 
@@ -166,7 +167,9 @@ be configured for the deployment. Live paid provider calls are not part of tests
 
 ## Persistence
 
-The current schema has users and saved places only. Migration 0001 originally created provider-session storage; migration 0002 drops that unused table.
+The schema contains users, saved places, voice sessions and durable voice jobs.
+Migration 0001 originally created provider-session storage; migration 0002 drops
+that unused table; migration 0003 adds the voice tables.
 There is no legacy backend database in this reset; existing Android-only UUIDs are
 not imported or rewritten. New records receive backend UUIDs. Deploy Android and
 API together; obsolete installation-sync and onboarding-complete APIs do not exist.
@@ -180,8 +183,8 @@ once. No-op writes preserve resource timestamps. All responses serialize UTC `Z`
 
 ```sh
 export TEST_DATABASE_URL='postgresql+psycopg://USER:PASSWORD@localhost/ride_test'
-uv run --locked ruff check app tests migrations
-uv run --locked pytest -q
+uv run --locked --extra voice ruff check app tests migrations scripts
+uv run --locked --extra voice pytest -q
 ```
 
 Use a disposable UTF-8 PostgreSQL database. Tests create isolated schemas, run the
@@ -193,8 +196,8 @@ validation. Authentication/provider fixtures make no external calls.
 
 ## Rebuild boundary
 
-Speech synthesis, speech recognition, destination interpretation and map tiles
-are outside this API contract and remain unimplemented in the backend. Android's
+Daily transport and Pipecat session lifecycle are implemented. Speech synthesis,
+speech recognition, destination interpretation and map tiles remain unimplemented. Android's
 legacy `data/sync` files remain for existing local snapshot compatibility but
 `AppSession` no longer starts that uploader. Account data writes require the API;
 local storage is a cache, with device permissions and tutorial state kept local.

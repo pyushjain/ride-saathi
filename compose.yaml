@@ -31,6 +31,8 @@ services:
       IP_RPM: ${IP_RPM:-300}
       USER_RPM: ${USER_RPM:-120}
       OLA_MAPS_API_KEY: ${OLA_MAPS_API_KEY:-}
+      DAILY_API_KEY: ${DAILY_API_KEY:-}
+      VOICE_PROVISION_WAIT_SECONDS: ${VOICE_PROVISION_WAIT_SECONDS:-15}
     volumes:
       - ./backend/app:/app/app:ro
       - ./backend/migrations:/app/migrations:ro
@@ -44,5 +46,24 @@ services:
       timeout: 5s
       start_period: 10s
       retries: 3
+  voice-worker:
+    build:
+      context: ./backend
+      args:
+        INSTALL_VOICE: "true"
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 15s
+    environment:
+      DATABASE_URL: postgresql+psycopg://ride_saathi:local-development-only@db/ride_saathi
+      DAILY_API_KEY: ${DAILY_API_KEY:-}
+      VOICE_WORKER_CAPACITY: ${VOICE_WORKER_CAPACITY:-4}
+      VOICE_SMOKE_MODE: ${VOICE_SMOKE_MODE:-false}
+    volumes:
+      - ./backend/app:/app/app:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+    command: ["python", "-m", "app.voice_worker.worker"]
 volumes:
   postgres_data:

@@ -15,7 +15,9 @@ from app.integrations.firebase import verify_firebase
 from app.integrations.http_logging import instrument_requests
 
 
-def create_app(settings=None, factory=None, verify_token=None, providers=None):
+def create_app(
+    settings=None, factory=None, verify_token=None, providers=None, daily=None
+):
     configure_request_logging()
     instrument_requests()
     settings = settings or Settings()
@@ -26,6 +28,7 @@ def create_app(settings=None, factory=None, verify_token=None, providers=None):
     )
     app.state.verify_token = verify_token or verify_firebase
     app.state.provider_overrides = providers
+    app.state.daily_override = daily
     app.state.limiter = Limiter()
     register_routes(app)
     app.middleware("http")(policy)

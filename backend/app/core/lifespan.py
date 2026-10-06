@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 
 import httpx
 
+from app.integrations.daily import DailyClient
 from app.integrations.http_logging import LoggingTransport
 from app.integrations.places.registry import create_providers
 
@@ -18,6 +19,9 @@ async def lifespan(app):
             app.state.provider_overrides
             if app.state.provider_overrides is not None
             else create_providers(settings, client)
+        )
+        app.state.daily = app.state.daily_override or (
+            DailyClient(settings.daily_key, client) if settings.daily_key else None
         )
         yield
     if app.state.session_factory:

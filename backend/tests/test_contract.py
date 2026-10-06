@@ -9,7 +9,7 @@ from app.main import create_app
 from tests.conftest import LOCATION, auth, bootstrap
 
 CONTRACT = yaml.safe_load(
-    (Path(__file__).parents[2] / "docs/api/ride-saathi-onboarding-openapi.yaml").read_text()
+    (Path(__file__).parents[1] / "app/contracts/openapi.yaml").read_text()
 )
 
 
