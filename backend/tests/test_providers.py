@@ -93,10 +93,10 @@ def test_ola_without_coordinates_uses_text_search():
     assert asyncio.run(invoke())["suggestions"] == []
 
 
-def test_ola_lowercase_not_found():
-    with pytest.raises(ApiError) as error:
-        run({"status": "zero_results", "predictions": []})
-    assert error.value.code == "PLACE_NOT_FOUND"
+def test_ola_lowercase_zero_results_is_success():
+    # The public contract defines an empty autocomplete result as 200, not 404.
+    response, _ = run({"status": "zero_results", "predictions": []})
+    assert response.suggestions == []
 
 
 def test_only_ola_registered(monkeypatch):
