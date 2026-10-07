@@ -1,8 +1,10 @@
 """One supervisor, bounded child processes, durable PostgreSQL jobs."""
 
 import asyncio
+import logging
 import signal
 from contextlib import suppress
+from dataclasses import asdict
 from time import monotonic
 
 import httpx
@@ -14,7 +16,9 @@ from app.db.session import session_factory
 from app.integrations.daily import DailyClient, DailyError
 from app.integrations.http_logging import LoggingTransport
 from app.modules.voice import jobs
+from app.voice_worker.persistence import TurnPersistence
 from app.voice_worker.process import BotProcess
+from app.voice_worker.stt_config import STTConfig
 
 HEARTBEAT_SECONDS = 5
 
@@ -23,6 +27,27 @@ class Worker:
     def __init__(self, factory, daily, settings, bot_factory=BotProcess):
         self.factory, self.daily, self.settings = factory, daily, settings
         self.bot_factory = bot_factory
+        self.stt_config = None
+        if settings.voice_stt_enabled:
+            self.stt_config = STTConfig(
+                settings.azure_speech_key,
+                settings.azure_speech_region,
+                settings.r2_endpoint,
+                settings.r2_bucket,
+                settings.r2_access_key_id,
+                settings.r2_secret_access_key,
+                settings.voice_vad_stop_seconds,
+            )
+            self.stt_config.validate()
+        # A connected Daily room can still have transcription deliberately disabled.
+        # Report the effective mode so missing turns are distinguishable from STT failures.
+        stt_active = self.stt_config is not None and not settings.voice_smoke_mode
+        event(
+            "voice.worker.configured",
+            level=logging.INFO if stt_active else logging.WARNING,
+            stt_enabled=stt_active,
+            smoke_mode=settings.voice_smoke_mode,
+        )
 
     async def run_job(self, session_id, owner):
         def update(operation=None, *, renew=False):
@@ -31,8 +56,12 @@ class Worker:
         bot = None
         heartbeat = None
         event_task = None
+        reader_task = None
+        persistence = None
+        lifecycle = asyncio.Queue(maxsize=64)
         current_task = asyncio.current_task()
         lost = False
+        draining = False
 
         async def beat():
             nonlocal lost
@@ -40,12 +69,59 @@ class Worker:
                 while True:
                     await asyncio.sleep(HEARTBEAT_SECONDS)
                     update(renew=True)
-                    if bot:
+                    if bot and not draining:
                         await bot.send({"command": "ping"})
             except Exception:
                 # Stop the local child if lease renewal or its control pipe fails.
                 lost = True
                 current_task.cancel()
+
+        async def read_events():
+            while True:
+                item = await bot.event()
+                if isinstance(item, dict):
+                    if item.get("event") == "turn_snapshot":
+                        if not persistence.submit(item["snapshot"]):
+                            await bot.send(
+                                {
+                                    "command": "turn_ack",
+                                    "turn_id": item["snapshot"]["id"],
+                                    "revision": item["snapshot"]["revision"],
+                                    "success": False,
+                                }
+                            )
+                    elif item.get("event") == "turn_metric":
+                        # Metric names/values come from a fixed vocabulary, never arbitrary SDK text.
+                        from app.voice_worker.stt_pipeline import METRICS
+
+                        if item.get("name") in METRICS and type(item.get("value")) in (
+                            int,
+                            float,
+                        ):
+                            event(
+                                "voice.turn." + item["name"],
+                                session_id=str(session_id),
+                                value=item["value"],
+                            )
+                elif item:
+                    await lifecycle.put(item)
+                    if getattr(bot, "eof", False):
+                        return
+
+        async def stop_bot():
+            nonlocal bot, persistence, reader_task, draining
+            draining = True
+            if bot:
+                # Keep draining snapshots and sending acknowledgements while the child flushes.
+                await bot.stop()
+            if reader_task:
+                reader_task.cancel()
+                await asyncio.gather(reader_task, return_exceptions=True)
+                reader_task = None
+            if persistence:
+                await persistence.close()
+                persistence = None
+            bot = None
 
         try:
             heartbeat = asyncio.create_task(beat())
@@ -73,14 +149,24 @@ class Worker:
                                 "location": row.location,
                             },
                             "smoke_mode": self.settings.voice_smoke_mode,
+                            "stt": (
+                                asdict(self.stt_config)
+                                if self.stt_config
+                                and not self.settings.voice_smoke_mode
+                                else None
+                            ),
                         }
                     )
                     event("voice.bot.started", session_id=str(session_id))
             if bot:
-                event_task = asyncio.create_task(bot.event())
+                persistence = TurnPersistence(self.factory, session_id, owner, bot.send)
+                reader_task = asyncio.create_task(read_events())
+                event_task = asyncio.create_task(lifecycle.get())
                 while row.status not in TERMINAL and row.status != "STOPPING":
-                    done, _ = await asyncio.wait({event_task}, timeout=0.5)
-                    if done:
+                    done, _ = await asyncio.wait({event_task, reader_task}, timeout=0.5)
+                    if reader_task in done and reader_task.exception():
+                        raise reader_task.exception()
+                    if event_task in done:
                         kind = event_task.result()
                         if kind == "audio_received":
                             event(
@@ -94,12 +180,10 @@ class Worker:
                                 session_id=str(session_id),
                                 error_type=diagnostic.get("error_type"),
                             )
-                        event_task = asyncio.create_task(bot.event())
+                        event_task = asyncio.create_task(lifecycle.get())
                     row = update()
             # No bot should exist for a terminal/cancelled session.
-            if bot:
-                await bot.stop()
-                bot = None
+            await stop_bot()
             await self.cleanup(session_id, owner)
         except DailyError as error:
             try:
@@ -132,13 +216,13 @@ class Worker:
             with suppress(Exception):
                 update(jobs.stop("WORKER_ERROR"))
         finally:
+            # Ownership renewal remains active during the bounded graceful drain.
+            await stop_bot()
             for task in (heartbeat, event_task):
                 if task:
                     task.cancel()
                     with suppress(asyncio.CancelledError, Exception):
                         await task
-            if bot:
-                await bot.stop()
 
     async def cleanup(self, session_id, owner):
         row = jobs.update(self.factory, session_id, owner)
@@ -202,7 +286,7 @@ async def main():
         raise SystemExit(
             "Worker requires DATABASE_URL, DAILY_API_KEY and positive VOICE_WORKER_CAPACITY."
         )
-    factory = session_factory(settings.database_url)
+    factory = session_factory(settings.database_url, worker_timeout=3)
     shutdown = asyncio.Event()
     for sig in (signal.SIGINT, signal.SIGTERM):
         asyncio.get_running_loop().add_signal_handler(sig, shutdown.set)

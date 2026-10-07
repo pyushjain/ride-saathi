@@ -3,6 +3,8 @@
 FastAPI implements authentication, onboarding, saved-place, places, and voice session
 operations. See the [account contract](../docs/api/ride-saathi-onboarding-api-spec.md)
 and [voice session guide](../docs/api/voice-sessions.md).
+Optional Azure streaming recognition, R2 recordings, and transcript events are described
+in the [STT guide](../docs/api/voice-stt.md).
 `GET /health` remains a credential-free liveness check. `/docs` and `/openapi.json`
 serve the canonical OpenAPI 3.1.1 contract in `app/contracts/openapi.yaml`;
 contract tests verify route operation IDs and live response schemas.
@@ -169,7 +171,7 @@ be configured for the deployment. Live paid provider calls are not part of tests
 
 The schema contains users, saved places, voice sessions and durable voice jobs.
 Migration 0001 originally created provider-session storage; migration 0002 drops
-that unused table; migration 0003 adds the voice tables.
+that unused table; migration 0003 adds the voice session/job tables, and 0004 adds turns.
 There is no legacy backend database in this reset; existing Android-only UUIDs are
 not imported or rewritten. New records receive backend UUIDs. Deploy Android and
 API together; obsolete installation-sync and onboarding-complete APIs do not exist.
@@ -196,8 +198,14 @@ validation. Authentication/provider fixtures make no external calls.
 
 ## Rebuild boundary
 
-Daily transport and Pipecat session lifecycle are implemented. Speech synthesis,
-speech recognition, destination interpretation and map tiles remain unimplemented. Android's
+Daily transport, Pipecat session lifecycle, and optional streaming STT/recordings are implemented.
+Speech synthesis, LLM destination interpretation and map tiles remain unimplemented. Android's
 legacy `data/sync` files remain for existing local snapshot compatibility but
 `AppSession` no longer starts that uploader. Account data writes require the API;
 local storage is a cache, with device permissions and tutorial state kept local.
+
+## Browser voice test
+
+Run `just voice-test` from the repository root for a desktop microphone test.
+Phone access uses `just voice-test --https --lan-ip <computer-IP>` and a trusted local CA.
+See [browser test setup](../docs/api/voice-browser-test.md) for pairing, credentials, and phone instructions.

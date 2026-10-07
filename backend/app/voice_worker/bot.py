@@ -1,4 +1,4 @@
-"""Daily audio foundation. No recording, STT, LLM, or TTS in this milestone."""
+"""Daily audio bot with optional streaming STT and independent turn persistence."""
 
 import asyncio
 import json
@@ -78,6 +78,12 @@ async def run_bot(payload, reader, emit):
         ),
     )
 
+    runtime = None
+    if payload.get("stt") and not smoke_mode:
+        from app.voice_worker.stt_pipeline import STTRuntime
+
+        runtime = STTRuntime(context, payload["stt"], transport, emit)
+
     class ContextProcessor(FrameProcessor):
         def __init__(self):
             super().__init__()
@@ -87,10 +93,13 @@ async def run_bot(payload, reader, emit):
         async def process_frame(self, frame, direction=FrameDirection.DOWNSTREAM):
             await super().process_frame(frame, direction)
             if isinstance(frame, InputAudioRawFrame):
-                if smoke_mode and not self.detected_audio and any(frame.audio):
+                # Log the first non-silent input once, without exposing audio or transcripts.
+                if not self.detected_audio and any(frame.audio):
                     self.detected_audio = True
                     emit("audio_received")
-                # Consume audio without storing or echoing it. Future STT goes here.
+                if runtime:
+                    await runtime.audio(frame)
+                # User audio is consumed, never echoed to the Daily output.
                 return
             await self.push_frame(frame, direction)
 
@@ -115,6 +124,8 @@ async def run_bot(payload, reader, emit):
             return
         was_empty = not participants
         participants.add(participant_id)
+        if runtime:
+            runtime.participants.add(participant_id)
         if was_empty:
             emit("user_joined")
             if smoke_mode:
@@ -136,6 +147,10 @@ async def run_bot(payload, reader, emit):
     async def on_participant_left(_transport, participant, reason):
         if participant.get("id") in participants:
             participants.remove(participant["id"])
+            if runtime:
+                runtime.participants.discard(participant["id"])
+                if not participants:
+                    runtime.disconnected()
             if not participants:
                 emit("user_left")
 
@@ -196,23 +211,41 @@ async def run_bot(payload, reader, emit):
         if state in {"left", "error"}:
             emit("failed", error_type="DailyDisconnected")
 
+    stopping = asyncio.Event()
+
     async def commands():
-        # Supervisor pings keep the child alive; EOF or silence stops an orphaned bot.
+        # Keep reading persistence acknowledgements while a stop command drains the bot.
         while True:
             try:
                 line = await asyncio.wait_for(reader.readline(), 15)
-                if not line or json.loads(line).get("command") == "stop":
-                    break
-            except (TimeoutError, ValueError):
-                break
+                if not line:
+                    stopping.set()
+                    return
+                command = json.loads(line)
+                if command.get("command") == "stop":
+                    stopping.set()
+                elif command.get("command") == "turn_ack" and runtime:
+                    runtime.manager.acknowledge(command["turn_id"], command["revision"], command["success"])
+            except (TimeoutError, ValueError, KeyError):
+                stopping.set()
+                return
+
+    async def shutdown():
+        await stopping.wait()
+        if runtime:
+            await runtime.close()
         await worker.cancel()
 
     monitor = asyncio.create_task(commands())
+    stopper = asyncio.create_task(shutdown())
     try:
         await runner.run(worker)
     finally:
-        monitor.cancel()
-        await asyncio.gather(monitor, return_exceptions=True)
+        if runtime:
+            await runtime.close()
+        for task in (monitor, stopper):
+            task.cancel()
+        await asyncio.gather(monitor, stopper, return_exceptions=True)
 
 
 async def main():
@@ -222,9 +255,9 @@ async def main():
         os.dup2(sink.fileno(), sys.stdout.fileno())
 
     def emit(kind, **fields):
-        output.write(json.dumps({"event": kind, **fields}) + "\n")
+        output.write(json.dumps({"event": kind, **fields}, ensure_ascii=False) + "\n")
 
-    reader = asyncio.StreamReader(limit=65536)
+    reader = asyncio.StreamReader(limit=262144)
     protocol = asyncio.StreamReaderProtocol(reader)
     await asyncio.get_running_loop().connect_read_pipe(lambda: protocol, sys.stdin)
     try:

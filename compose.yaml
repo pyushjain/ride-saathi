@@ -53,12 +53,20 @@ services:
         INSTALL_VOICE: "true"
     init: true
     restart: unless-stopped
-    stop_grace_period: 15s
+    stop_grace_period: 20s
     environment:
       DATABASE_URL: postgresql+psycopg://ride_saathi:local-development-only@db/ride_saathi
       DAILY_API_KEY: ${DAILY_API_KEY:-}
       VOICE_WORKER_CAPACITY: ${VOICE_WORKER_CAPACITY:-4}
       VOICE_SMOKE_MODE: ${VOICE_SMOKE_MODE:-false}
+      VOICE_STT_ENABLED: ${VOICE_STT_ENABLED:-false}
+      VOICE_VAD_STOP_SECONDS: ${VOICE_VAD_STOP_SECONDS:-0.7}
+      AZURE_SPEECH_KEY: ${AZURE_SPEECH_KEY:-}
+      AZURE_SPEECH_REGION: ${AZURE_SPEECH_REGION:-}
+      R2_ENDPOINT: ${R2_ENDPOINT:-}
+      R2_BUCKET: ${R2_BUCKET:-}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
     volumes:
       - ./backend/app:/app/app:ro
     depends_on:

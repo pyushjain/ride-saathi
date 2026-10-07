@@ -1,7 +1,8 @@
 # Voice sessions: backend foundation
 
 This milestone adds authenticated Daily sessions and a self-hosted Pipecat worker.
-It does not yet perform speech recognition, LLM inference, destination lookup, or
+Optional speech recognition and recordings are described in [the STT guide](voice-stt.md).
+The backend does not yet perform LLM inference, destination lookup, or
 speech synthesis. Android integration is separate. The canonical wire contract is
 `backend/app/contracts/openapi.yaml`, also served at `/openapi.json` and `/docs`.
 
@@ -116,7 +117,8 @@ previously requested shutdown already established another terminal reason.
   A recovered room must match the expected name, privacy, URL, and expiry.
 
 No meeting tokens are persisted. Location remains in the session snapshot; this
-milestone adds no historical location purge or transcript/audio storage. Logs
+milestone adds no historical location purge. Optional transcript/audio persistence is
+documented in [the STT guide](voice-stt.md). Logs
 contain session UUIDs, lifecycle events, durations and safe error types, never
 coordinates, tokens, user identities, raw upstream responses or audio. Child SDK
 output is suppressed; failure IPC reports only code locations or fixed categories.
@@ -183,3 +185,9 @@ For later Android integration, supply a fresh fix including accuracy/capture tim
 retain the original request/key across retries, join with only the user token,
 wait for `READY`/`ACTIVE`, handle terminal statuses, and call the end endpoint when
 the user explicitly stops. The backend enforces cleanup if the client disappears.
+
+## Optional streaming STT
+
+See [streaming speech and user turns](voice-stt.md) for Azure recognition, Silero VAD,
+R2 recordings, transcript events, turn history, and activation settings. STT is disabled
+by default and is bypassed in transport smoke mode.

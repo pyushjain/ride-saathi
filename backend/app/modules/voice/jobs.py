@@ -54,8 +54,12 @@ def claim(factory):
         job.attempts += 1
         row = db.get(VoiceSessionRow, job.session_id, with_for_update=True)
         # A previous child may still exist. Reclaim for cleanup, never restart the conversation.
-        if job.launched and row.status not in TERMINAL and row.status != "STOPPING":
-            request_stop(row, "WORKER_LOST")
+        if job.launched:
+            from app.modules.voice.turns import reconcile
+
+            reconcile(db, row.id)
+            if row.status not in TERMINAL and row.status != "STOPPING":
+                request_stop(row, "WORKER_LOST")
         return job.session_id, job.owner
 
 
@@ -168,6 +172,11 @@ def cleanup_retry(row, job):
 
 
 def cleaned(row, job):
+    from sqlalchemy.orm import object_session
+
+    from app.modules.voice.turns import reconcile
+
+    reconcile(object_session(row), row.id)
     finish(row)
     job.done = True
     job.owner = None

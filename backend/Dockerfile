@@ -14,6 +14,10 @@ WORKDIR /app
 
 COPY pyproject.toml uv.lock .python-version ./
 ARG INSTALL_VOICE=false
+# Azure Speech native runtime and the Opus encoder belong only in worker images.
+RUN if [ "$INSTALL_VOICE" = "true" ]; then \
+      apt-get update && apt-get install -y --no-install-recommends ffmpeg libasound2 libssl3 ca-certificates \
+      && rm -rf /var/lib/apt/lists/*; fi
 RUN --mount=type=cache,target=/root/.cache/uv \
     if [ "$INSTALL_VOICE" = "true" ]; then uv sync --locked --no-dev --extra voice; else uv sync --locked --no-dev; fi
 

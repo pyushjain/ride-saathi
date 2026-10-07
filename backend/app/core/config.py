@@ -18,6 +18,18 @@ class Settings:
     voice_smoke_mode: bool = field(
         default_factory=lambda: os.getenv("VOICE_SMOKE_MODE", "false").lower() == "true"
     )
+    voice_stt_enabled: bool = field(
+        default_factory=lambda: os.getenv("VOICE_STT_ENABLED", "false").lower() == "true"
+    )
+    voice_vad_stop_seconds: float = field(
+        default_factory=lambda: float(os.getenv("VOICE_VAD_STOP_SECONDS", "0.7"))
+    )
+    azure_speech_key: str = field(default_factory=lambda: os.getenv("AZURE_SPEECH_KEY", ""))
+    azure_speech_region: str = field(default_factory=lambda: os.getenv("AZURE_SPEECH_REGION", ""))
+    r2_endpoint: str = field(default_factory=lambda: os.getenv("R2_ENDPOINT", ""))
+    r2_bucket: str = field(default_factory=lambda: os.getenv("R2_BUCKET", ""))
+    r2_access_key_id: str = field(default_factory=lambda: os.getenv("R2_ACCESS_KEY_ID", ""))
+    r2_secret_access_key: str = field(default_factory=lambda: os.getenv("R2_SECRET_ACCESS_KEY", ""))
     database_url: str = field(default_factory=lambda: os.getenv("DATABASE_URL", ""))
     ola_key: str = field(default_factory=lambda: os.getenv("OLA_MAPS_API_KEY", ""))
     places_timeout: float = field(

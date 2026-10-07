@@ -43,6 +43,13 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install audio encoder
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Browser transcript state tests
+        run: node --test tests/voice_test_state.test.mjs
       - name: Sync dependencies
         run: uv sync --locked --extra voice
       - name: Ruff checks

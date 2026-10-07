@@ -25,9 +25,10 @@ Ride Saathi currently includes:
 - JVM, JavaScript, backend, and Android instrumentation test coverage for the core flows
 
 The backend implements the V1 onboarding, account, saved-place and places APIs with
-PostgreSQL and Firebase authentication. Online speech remains outside this contract.
+PostgreSQL and Firebase authentication.
 The backend also includes private Daily voice sessions and a self-hosted Pipecat
-worker with location context; Android voice integration and STT/LLM/TTS follow later.
+worker with location context, optional Azure streaming STT, and private R2 recordings.
+Android voice integration and LLM/TTS follow later.
 See [backend setup](backend/README.md) and the [voice session guide](docs/api/voice-sessions.md).
 
 ## What It Does Not Do

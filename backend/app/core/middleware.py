@@ -1,6 +1,7 @@
 """Request policy, early rate limits, request IDs, and last-resort error sanitization."""
 
 import json
+import re
 
 from fastapi import Request
 from sqlalchemy.exc import OperationalError
@@ -45,7 +46,12 @@ async def policy(request: Request, call_next):
                             )
                         except (ValueError, UnicodeDecodeError):
                             raise ApiError(400, "INVALID_JSON", "Malformed JSON syntax.") from None
-                if not request.url.path.startswith("/v1/places/") and request.query_params:
+                # These operations validate allowed keys with strict Pydantic query models.
+                accepts_query = request.url.path.startswith("/v1/places/") or (
+                    request.method == "GET"
+                    and re.fullmatch(r"/v1/voice/sessions/[^/]+/turns", request.url.path)
+                )
+                if not accepts_query and request.query_params:
                     raise ApiError(
                         422,
                         "VALIDATION_ERROR",

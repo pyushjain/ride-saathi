@@ -3,7 +3,7 @@ from time import monotonic
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Header, Request, Response
+from fastapi import APIRouter, Header, Query, Request, Response
 from starlette.concurrency import run_in_threadpool
 
 from app.core.errors import ApiError
@@ -13,7 +13,7 @@ from app.db.dependencies import DB
 from app.db.models.voice_session import TERMINAL
 from app.integrations.daily import DailyError
 from app.modules.voice import schemas as s
-from app.modules.voice import service
+from app.modules.voice import service, turns
 
 router = APIRouter(prefix="/voice/sessions", tags=["Voice"])
 
@@ -98,3 +98,17 @@ def end(
     row = service.get_owned(db, claims["uid"], session_id, end=True)
     response.status_code = 200 if row.status in TERMINAL else 202
     return row
+
+
+@router.get(
+    "/{session_id}/turns", response_model=turns.TurnPage, operation_id="listVoiceTurns"
+)
+def list_turns(
+    session_id: UUID,
+    claims: Identity,
+    db: DB,
+    query: Annotated[turns.TurnQuery, Query()],
+):
+    return turns.history(
+        db, claims["uid"], session_id, query.after_sequence, query.limit
+    )

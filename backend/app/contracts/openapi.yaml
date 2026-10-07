@@ -1119,6 +1119,90 @@ paths:
               $ref: '#/components/schemas/EndSession'
       parameters:
       - *id001
+  /v1/voice/sessions/{session_id}/turns:
+    get:
+      tags:
+      - Voice
+      operationId: listVoiceTurns
+      summary: List persisted turns for an owned voice session
+      description: Eventually consistent history. Refresh earlier pages to observe pending
+        turn updates; merge by turn ID and revision.
+      security:
+      - FirebaseBearer: []
+      parameters:
+      - in: path
+        name: session_id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: after_sequence
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 50
+      responses:
+        '200':
+          description: Persisted turns in ascending sequence order
+          headers: &turnHeaders
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TurnPage'
+        '401':
+          description: Request rejected or service unavailable; see error.code.
+          headers: *turnHeaders
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Request rejected or service unavailable; see error.code.
+          headers: *turnHeaders
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Request rejected or service unavailable; see error.code.
+          headers: *turnHeaders
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Request rejected or service unavailable; see error.code.
+          headers: *turnHeaders
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Request rejected or service unavailable; see error.code.
+          headers: *turnHeaders
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Request rejected or service unavailable; see error.code.
+          headers: *turnHeaders
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 components:
   securitySchemes:
     FirebaseBearer:
@@ -1140,6 +1224,135 @@ components:
         const: no-store
       description: Do not cache this authenticated response.
   schemas:
+    TurnView:
+      additionalProperties: false
+      properties:
+        id:
+          format: uuid
+          title: Id
+          type: string
+        session_id:
+          format: uuid
+          title: Session Id
+          type: string
+        sequence:
+          title: Sequence
+          type: integer
+        revision:
+          title: Revision
+          type: integer
+        speaker:
+          enum:
+          - USER
+          - ASSISTANT
+          title: Speaker
+          type: string
+        state:
+          enum:
+          - CAPTURING
+          - WAITING_FOR_FINAL_TRANSCRIPT
+          - FINALIZED
+          - FAILED
+          - CANCELLED
+          title: State
+          type: string
+        started_at:
+          format: date-time
+          title: Started At
+          type: string
+        ended_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Ended At
+        transcript:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Transcript
+        language:
+          enum:
+          - en
+          - hi
+          - te
+          title: Language
+          type: string
+        end_reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: End Reason
+        error_code:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Error Code
+        audio_status:
+          enum:
+          - PENDING
+          - UPLOADED
+          - FAILED
+          title: Audio Status
+          type: string
+        audio_duration_ms:
+          title: Audio Duration Ms
+          type: integer
+        stt_provider:
+          title: Stt Provider
+          type: string
+        stt_confidence:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Stt Confidence
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        updated_at:
+          format: date-time
+          title: Updated At
+          type: string
+      required:
+      - id
+      - session_id
+      - sequence
+      - revision
+      - speaker
+      - state
+      - started_at
+      - ended_at
+      - transcript
+      - language
+      - end_reason
+      - error_code
+      - audio_status
+      - audio_duration_ms
+      - stt_provider
+      - stt_confidence
+      - created_at
+      - updated_at
+      title: TurnView
+      type: object
+    TurnPage:
+      additionalProperties: false
+      properties:
+        turns:
+          items:
+            $ref: '#/components/schemas/TurnView'
+          title: Turns
+          type: array
+        next_after_sequence:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Next After Sequence
+      required:
+      - turns
+      - next_after_sequence
+      title: TurnPage
+      type: object
     PreferredLanguage:
       type: string
       enum:

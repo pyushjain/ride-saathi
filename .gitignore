@@ -55,3 +55,7 @@ Thumbs.db
 
 # Secrets Folder
 **/.secrets/
+
+# Local provider configuration and microphone test recordings
+/.aws
+/voice-samples/

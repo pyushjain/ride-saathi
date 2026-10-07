@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Ride Saathi · Voice test</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <script defer src="https://unpkg.com/@daily-co/daily-js@0.93.0/dist/daily.js" integrity="sha384-DUI8LbxjuFzuplRn2yxGnk1uHo/rsLGFGzzyQbEvvzCgHmyvLq/dkkWEmtvAW8Kj" crossorigin="anonymous"></script>
+  <script type="module" src="/assets/app.js"></script>
+</head>
+<body>
+<main>
+  <header><div><div class="eyebrow">RIDE SAATHI / DEVELOPER TOOLS</div><h1>Hear it. See it.</h1><p>Test the real microphone → Daily → speech recognition flow.</p></div><span class="pill">VOICE LAB</span></header>
+  <div id="notice" role="status" class="notice">Checking browser capabilities…</div>
+  <section id="pair-panel" class="card">
+    <h2>Connect this browser</h2><p>Enter the pairing code printed by your test server.</p>
+    <form id="pair-form" class="row"><input id="pair-code" type="password" placeholder="Server pairing code" aria-label="Server pairing code" required autocomplete="off"><button>Connect</button></form>
+  </section>
+  <section class="card">
+    <div class="section-head"><h2>Session setup</h2><span id="account">Not paired</span></div>
+    <p class="small">Uses a dedicated test account. Audio and transcripts are recorded by the backend when STT is enabled. No assistant reply is expected yet.</p>
+    <div class="setup">
+      <label>Recognition language<select id="language"><option value="en">English · India</option><option value="hi">Hindi</option><option value="te">Telugu</option></select></label>
+      <div><label>Location</label><button id="locate" class="secondary" type="button">Use device location</button><p id="location-status" class="small">Choose device location or enter test coordinates below.</p></div>
+    </div>
+    <details><summary>Manual test location</summary><p class="small">Explicit synthetic coordinates for testing when GPS is unavailable.</p><div class="row"><label>Latitude<input id="latitude" type="number" step="any" min="-90" max="90" placeholder="17.4"></label><label>Longitude<input id="longitude" type="number" step="any" min="-180" max="180" placeholder="78.4"></label><button id="manual" class="secondary" type="button">Use test location</button></div></details>
+    <div class="actions"><button id="start" disabled>Start voice session</button><button id="rejoin" class="secondary" disabled>Rejoin / retry</button><button id="mute" class="secondary" disabled>Mute microphone</button><button id="end" class="danger" disabled>End session</button></div>
+    <p class="small">One session at a time for this test account. End the session before switching devices.</p>
+  </section>
+  <section class="stats" aria-label="Connection state">
+    <div class="card"><label>Backend session</label><strong id="session-state">IDLE</strong></div>
+    <div class="card"><label>Daily transport</label><strong id="transport-state">Not joined</strong></div>
+    <div class="card"><label>Bot participant</label><strong id="bot-state">Not present</strong></div>
+    <div class="card"><label>Microphone input</label><div class="meter"><div id="mic-level"></div></div><span id="mic-state" class="small">Off</span></div>
+  </section>
+  <section class="card transcript-card">
+    <div class="section-head"><h2>Live transcript</h2><span id="turn-state" class="pill">Waiting</span></div>
+    <p id="transcript" class="transcript" aria-live="polite">Start a session, speak, then pause for about a second.</p>
+    <p id="transcript-hint" class="small">Partial text updates while you speak. Final text appears when recognition finishes.</p>
+  </section>
+  <section class="card">
+    <div class="section-head"><h2>Turns & persistence</h2><button id="refresh" class="secondary" disabled>Refresh</button></div>
+    <p class="small">Live events and saved history are separate. “Saved” confirms a DB snapshot; “UPLOADED” confirms the recording upload.</p>
+    <div id="turns" class="turns"><p class="empty">Your turns will appear here.</p></div>
+  </section>
+  <section class="card"><div class="section-head"><h2>Event timeline</h2><button id="clear" class="secondary">Clear</button></div><p class="small">Most recent 100 events. Credentials and meeting tokens are omitted.</p><div id="timeline" class="timeline"></div></section>
+  <footer>Session <code id="session-id">—</code><br>Keep this page in the foreground during a phone test. End the session when finished.</footer>
+</main>
+</body>
+</html>

@@ -17,7 +17,8 @@ dependencies = [
 
 [project.optional-dependencies]
 voice = [
-    "pipecat-ai[daily]==1.12.0",
+    "pipecat-ai[daily,azure]==1.12.0",
+    "boto3>=1.36,<2",
 ]
 
 [dependency-groups]

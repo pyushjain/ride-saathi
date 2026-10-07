@@ -37,3 +37,7 @@ down:
 
 migrate:
     doppler run --no-fallback -- sh -c 'cd backend && uv run --locked alembic upgrade head'
+
+# Desktop: localhost:8765. Phone: add --https --lan-ip <computer-IP>.
+voice-test *args:
+    doppler run --no-fallback -- sh -c 'cd backend && uv run --locked python scripts/voice_test_server.py "$@"' -- {{args}}
