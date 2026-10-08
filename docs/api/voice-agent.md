@@ -1,6 +1,6 @@
 # Ride agent and memory
 
-This milestone adds text responses to the Daily/STT flow. Android integration remains separate. Optional [streaming TTS](voice-tts.md) adds speech and assistant recordings. The agent prepares an Uber handoff, never a booking. Ola Maps
+The ride agent adds text responses to the Daily/STT flow. The [Android app](voice-android.md) displays the same authoritative conversation state. Optional [streaming TTS](voice-tts.md) adds speech and assistant recordings. The agent prepares an Uber handoff, never a booking. Ola Maps
 supplies place search/details; Uber is the only handoff provider.
 
 ## Configuration

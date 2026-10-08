@@ -110,7 +110,6 @@ internal class DestinationSearchController(private val app: AppSession) {
         if (screen != AppScreen.DestinationSearch || state.editing || state.loading || state.visible.isEmpty()) return
         voice.stopListening()
         message = ""
-        val generation = destinationSearchGeneration
         val prompt = buildString {
             append(word("searchChoose")).append(". ")
             state.visible.forEachIndexed { index, candidate ->
@@ -119,11 +118,7 @@ internal class DestinationSearchController(private val app: AppSession) {
             append(word("searchChoiceHint"))
             if (state.hasMore) append(". ").append(word("searchMoreHint"))
         }
-        speak(prompt) {
-            if (generation == destinationSearchGeneration && screen == AppScreen.DestinationSearch &&
-                destinationSearch == state && permissions.hasMicrophone()
-            ) voice.startListening()
-        }
+        speak(prompt)
     }
 
     fun moreSearchChoices(): Unit = with(app) {
@@ -143,12 +138,7 @@ internal class DestinationSearchController(private val app: AppSession) {
         voice.stopListening()
         message = ""
         destinationSearch = destinationSearch?.copy(editing = true, error = null)
-        val generation = destinationSearchGeneration
-        speak(word("searchClearer")) {
-            if (generation == destinationSearchGeneration && screen == AppScreen.DestinationSearch &&
-                destinationSearch?.editing == true && permissions.hasMicrophone()
-            ) voice.startListening()
-        }
+        speak(word("searchClearer"))
     }
 
     fun previousSearchChoices(): Unit = with(app) {

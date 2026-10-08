@@ -30,6 +30,8 @@ internal fun HomeScreen(
     profile: Profile, places: List<SavedPlace>, voice: VoiceUiState,
     word: (String) -> String, onSelect: (SavedPlace) -> Unit,
     onMicrophone: () -> Unit, onSearch: () -> Unit = {}, onPlaces: () -> Unit = {},
+    onVoiceAction: (String, String?) -> Unit = { _, _ -> },
+    onRefreshLocation: () -> Unit = {}, onOpenUber: () -> Unit = {},
     greetingKey: String = when (java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)) { in 5..11 -> "goodMorning"; in 12..16 -> "goodAfternoon"; else -> "goodEvening" }
 ) {
     val sortedPlaces = remember(places) { places.sortedByDescending { it.isHome } }
@@ -47,12 +49,14 @@ internal fun HomeScreen(
                     BookingIllustration(Modifier.fillMaxSize())
                     Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(24.dp).background(Brush.verticalGradient(listOf(RideColors.Cream, Color.Transparent))))
                     Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(24.dp).background(Brush.verticalGradient(listOf(Color.Transparent, RideColors.Cream))))
-                    RideVoiceButton(voice.listening, word, onMicrophone, voice.speaking)
+                    RideVoiceButton(voice.sessionActive, word, onMicrophone, voice.speaking, if (voice.sessionActive) word("voiceEnd") else null)
                 }
-                Text(word(if (voice.speaking) { if (voice.listening && voice.bargeInAvailable) "bargeInHint" else "tapInterruptHint" } else if (voice.listening) "listening" else "tapSpeak"), style = MaterialTheme.typography.titleLarge, color = RideColors.Navy)
-                Text(word("voiceHint"), Modifier.padding(horizontal = 32.dp, vertical = 8.dp), style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 22.sp), color = RideColors.Slate, textAlign = TextAlign.Center)
+                Text(word(if (voice.sessionActive) voice.statusKey else "tapSpeak"), style = MaterialTheme.typography.titleLarge, color = RideColors.Navy)
+                Text(word(if (voice.sessionActive) "voiceLiveHint" else "voiceRecordingNotice"), Modifier.padding(horizontal = 32.dp, vertical = 8.dp), style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 22.sp), color = RideColors.Slate, textAlign = TextAlign.Center)
+                if (voice.sessionActive) TextButton(onClick = onMicrophone) { Text(word("voiceEnd")) }
                 SpeechTranscript(voice.speechTranscript, voice.transcriptIsFinal, word)
             }
+            VoiceConversationCard(voice, word, onVoiceAction, onRefreshLocation, onOpenUber)
             Box(Modifier.padding(horizontal = 24.dp)) {
                 RidePlaceCard(word("manualDestination"), "pin", onSearch)
             }
@@ -94,6 +98,9 @@ internal fun AppSession.HomeRoute() {
         { ride.choose(it) },
         voice::toggleListening,
         { destination.beginDestinationSearch("", extractPhrase = false) },
-        ::openSettings
+        ::openSettings,
+        onVoiceAction = voice::action,
+        onRefreshLocation = voice::refreshLocation,
+        onOpenUber = voice::openUber
     )
 }

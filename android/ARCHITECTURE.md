@@ -1,6 +1,6 @@
 # Android architecture
 
-> Account/onboarding/places now use the V1 API; speech APIs remain outside this contract.
+> Account, onboarding, places and voice conversations use the V1 API.
 
 Ride Saathi remains one Gradle application module (`:app`, namespace/application ID
 `com.ridesaathi.app`). The refactor follows the existing flows rather than adding a
@@ -31,11 +31,12 @@ Under `app/src/main/java/com/ridesaathi/app/`:
 | `data/api` | Firebase authentication, contract DTOs, serialized account writes and recovery |
 | `data/sync` | Legacy snapshot helpers; uploader is not started |
 | `data/places` | Backend HTTP implementation and map-preview URL provider |
-| `data/speech` | Bounded, cancellable backend POST returning in-memory speech audio |
+| `data/voice` | Voice credentials, conversation DTOs, bounded event assembly and handoff validation |
+| `data/speech` | Legacy speech adapters, no longer wired to runtime capture/playback |
 | `data/sharedlocation` | Bounded, host-restricted Google Maps redirect resolution |
 | `core/location` | Android location requests: recent search position versus fresh pickup position |
 | `core/permissions` | Activity Result permission requests, cancellation and system settings intents |
-| `core/speech` | AudioRecord capture, WebRTC VAD/AEC barge-in, online audio playback with device TTS fallback, and utterance completion/lifecycle |
+| `core/speech` | Native Daily microphone/assistant audio and local device prompts; legacy capture helpers are not started |
 | `core/deeplink` | Uber URI construction, installed check, launching and Play Store/web fallback |
 | `core/ui` | Stateless shared components, WebView map lifecycle and theme |
 | `localization` | English/Hindi/Telugu dictionaries, fallback, speech locales and search error messages |
@@ -88,8 +89,8 @@ Its Back action moves through stages and tutorial pages without completing setup
 - All existing localization keys are retained, with setup copy added in each language. Runtime language selection and
   English/unknown-key fallback are unchanged.
 
-Keep the distinct timing/quality contracts: address debounce 500 ms; voice utterances
-20 s; search location up to 120 s old, 5 km accuracy, 8 s timeout; pickup fresh,
+Keep the distinct timing/quality contracts: address debounce 500 ms; backend voice turns
+60 s; search location up to 120 s old, 5 km accuracy, 8 s timeout; pickup fresh,
 250 m accuracy, 15 s request. Interrupting HTTP alone is insufficient: generation
 checks protect against providers that ignore interruption. TTS completion checks
 utterance identity, foreground state and destruction before restarting listening.
@@ -117,6 +118,8 @@ callbacks/interfaces before splitting Gradle modules. SharedPreferences and
 bounded worker threads remain: this refactor preserves their existing format,
 debounce and cancellation behavior. No new runtime dependencies were needed.
 
-Azure voice turns and interruption rules are documented in [Azure voice pipeline](../backend/README.md#rebuild-boundary). Microphone capture uses one worker and bounded memory;
-turn and playback cancellation invalidate late results independently. The pinned
-WebRTC VAD dependency is resolved from a group-restricted JitPack repository.
+The [Android voice integration](../docs/api/voice-android.md) uses
+`VoiceSessionController` for HTTP/GPS/session lifecycle and `DailyVoiceTransport`
+for native audio. Home displays server-authoritative candidate, confirmation and
+handoff controls. Local speech matching remains only in legacy/manual controller
+helpers; live transcripts go exclusively through the backend ride agent.

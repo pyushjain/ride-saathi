@@ -199,10 +199,10 @@ validation. Authentication/provider fixtures make no external calls.
 ## Rebuild boundary
 
 Daily transport, Pipecat session lifecycle, and optional streaming STT/recordings are implemented.
-Map tiles remain unimplemented. Optional [streaming TTS](../docs/api/voice-tts.md) adds assistant speech and recordings. The optional [LLM agent](../docs/api/voice-agent.md) now handles destination interpretation and Uber handoff. Android's
-legacy `data/sync` files remain for existing local snapshot compatibility but
-`AppSession` no longer starts that uploader. Account data writes require the API;
-local storage is a cache, with device permissions and tutorial state kept local.
+Map tiles remain unimplemented. Optional [streaming TTS](../docs/api/voice-tts.md) adds assistant speech and recordings. The optional [LLM agent](../docs/api/voice-agent.md) now handles destination interpretation and Uber handoff. The [Android app](../docs/api/voice-android.md) now uses native Daily WebRTC for the full voice conversation and authenticated APIs for state/actions.
+Android's legacy `data/sync` files remain for existing local snapshot compatibility,
+but `AppSession` no longer starts that uploader. Account data writes require the
+API; local storage is a cache, with device permissions and tutorial state kept local.
 
 ## Browser voice test
 

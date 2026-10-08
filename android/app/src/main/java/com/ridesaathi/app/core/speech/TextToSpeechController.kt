@@ -3,17 +3,17 @@ package com.ridesaathi.app.core.speech
 import android.content.Context
 import java.util.Locale
 
-/** Online neural speech with a device fallback and activity-lifetime cancellation. */
+/** Device prompts for onboarding/manual screens. Conversation audio comes only from Daily. */
 internal class TextToSpeechController(
     context: Context,
     locale: () -> Locale,
     active: () -> Boolean,
-    backendBaseUrl: String
+    @Suppress("UNUSED_PARAMETER") backendBaseUrl: String
 ) {
     var onSpeakingChanged: (Boolean) -> Unit = {}
     var onInterrupted: () -> Unit = {}
     private val coordinator = SpeechCoordinator(
-        OnlineSpeechOutput(context, backendBaseUrl), DeviceSpeechOutput(context), locale, active,
+        DeviceSpeechOutput(context), NoSpeechFallback, locale, active,
         { onSpeakingChanged(it) }, { onInterrupted() }
     )
     val isSpeaking get() = coordinator.isSpeaking
@@ -32,4 +32,11 @@ internal class TextToSpeechController(
     fun clearCompletion() = coordinator.clearCompletion()
     fun stop() = coordinator.stop()
     fun close() = coordinator.close()
+}
+
+/** Local prompt failure is silent; it must not call the retired speech HTTP endpoint. */
+private object NoSpeechFallback : SpeechOutput {
+    override fun speak(text: String, locale: Locale, id: String, done: (SpeechResult) -> Unit) = done(SpeechResult.FAILED)
+    override fun stop() = Unit
+    override fun close() = Unit
 }

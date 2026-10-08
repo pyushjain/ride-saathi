@@ -1,6 +1,26 @@
 package com.ridesaathi.app.localization
 
 internal val te = mapOf(
+    "voiceLocating" to "మీ పికప్ లొకేషన్‌ను వెతుకుతున్నాం…",
+    "voiceConnecting" to "కనెక్ట్ చేస్తున్నాం…",
+    "voiceWaiting" to "మీ సహాయకుడి కోసం వేచి ఉన్నాం…",
+    "voiceThinking" to "ఆలోచిస్తున్నాం…",
+    "voiceSpeaking" to "మాట్లాడుతున్నాం…",
+    "voiceLiveHint" to "సహజంగా మాట్లాడండి. మీరు మాట్లాడి సహాయకుడిని మధ్యలో ఆపవచ్చు.",
+    "voiceRecordingNotice" to "ఈ సంభాషణ కోసం మీ వాయిస్ మరియు దాని టెక్స్ట్ సేవ్ అవుతాయి. ప్రారంభించడానికి మైక్రోఫోన్ నొక్కండి.",
+    "voiceEnd" to "సంభాషణ ముగించండి",
+    "voiceConfirm" to "అవును, ఇదే గమ్యస్థానం",
+    "voiceChange" to "వేరే గమ్యస్థానం ఎంచుకోండి",
+    "voiceRefreshLocation" to "నా లొకేషన్ అప్‌డేట్ చేయండి",
+    "voiceOpenUber" to "Uber తెరవండి",
+    "voiceUberNotice" to "Uberలో మీ రైడ్ ఎంచుకుని బుకింగ్ పూర్తి చేయండి.",
+    "voiceLocationFailed" to "ఖచ్చితమైన లొకేషన్ అవసరం. ఖచ్చితమైన లొకేషన్‌ను ఆన్ చేసి బయట మళ్లీ ప్రయత్నించండి.",
+    "voiceDisconnected" to "వాయిస్ కనెక్షన్ ముగిసింది. మళ్లీ ప్రారంభించడానికి మైక్రోఫోన్ నొక్కండి.",
+    "voiceAlreadyActive" to "గత సంభాషణ ఇంకా ముగుస్తోంది. కొద్దిసేపట్లో మళ్లీ ప్రయత్నించండి.",
+    "voiceTextOnly" to "ఈ సమాధానానికి ఆడియో అందుబాటులో లేదు. ఇక్కడ చదవవచ్చు.",
+    "voiceActionFailed" to "ఈ చర్య పూర్తికాలేదు. తాజా సందేశాన్ని చూసి మళ్లీ ప్రయత్నించండి.",
+    "voiceHandoffExpired" to "ఈ Uber లింక్ ఇక చెల్లదు. మీ గమ్యస్థానాన్ని మళ్లీ నిర్ధారించండి.",
+
     "signInTitle" to "Googleతో\nసైన్ ఇన్ చేయండి",
     "signInHint" to "ప్రారంభించడానికి మీ Google ఖాతాతో కొనసాగించండి.",
     "signInSafety" to "సురక్షితమైన, సులభమైన సైన్-ఇన్.",

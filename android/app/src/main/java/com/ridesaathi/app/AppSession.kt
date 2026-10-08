@@ -59,7 +59,7 @@ internal class AppSession(val activity: ComponentActivity) : DefaultLifecycleObs
     val voice = VoiceController(this)
 
     init {
-        speechOutput.onSpeakingChanged = { voice.state.speaking = it }
+        speechOutput.onSpeakingChanged = { if (!voice.state.sessionActive) voice.state.speaking = it }
         speechOutput.onInterrupted = { voice.endSession() }
         activity.lifecycle.addObserver(this)
     }

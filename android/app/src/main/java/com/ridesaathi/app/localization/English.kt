@@ -1,6 +1,26 @@
 package com.ridesaathi.app.localization
 
 internal val en = mapOf(
+    "voiceLocating" to "Finding your pickup location…",
+    "voiceConnecting" to "Connecting…",
+    "voiceWaiting" to "Waiting for your assistant…",
+    "voiceThinking" to "Thinking…",
+    "voiceSpeaking" to "Speaking…",
+    "voiceLiveHint" to "Speak naturally. You can interrupt the assistant by talking.",
+    "voiceRecordingNotice" to "Your voice and transcripts are saved to help with this conversation. Tap the microphone to start.",
+    "voiceEnd" to "End conversation",
+    "voiceConfirm" to "Yes, this destination",
+    "voiceChange" to "Choose another destination",
+    "voiceRefreshLocation" to "Update my location",
+    "voiceOpenUber" to "Open Uber",
+    "voiceUberNotice" to "Choose your ride and complete booking in Uber.",
+    "voiceLocationFailed" to "A precise location is needed. Enable precise location and try again outdoors.",
+    "voiceDisconnected" to "The voice connection ended. Tap the microphone to start again.",
+    "voiceAlreadyActive" to "Your previous conversation is still closing. Please try again shortly.",
+    "voiceTextOnly" to "Audio is unavailable for this reply. You can read it here.",
+    "voiceActionFailed" to "Could not confirm this action. Check the latest message and try again.",
+    "voiceHandoffExpired" to "This Uber link is no longer current. Confirm your destination again.",
+
     "signInTitle" to "Sign in with\nGoogle",
     "signInHint" to "Continue with your Google\naccount to get started.",
     "signInSafety" to "Safe, simple sign-in.",

@@ -1,7 +1,7 @@
 # Ride Saathi Android
 
-> V1 account/onboarding/places use Firebase-authenticated API calls. Speech APIs
-> remain outside the implemented backend contract. See [backend setup](../backend/README.md).
+> Account, onboarding, places and voice sessions use Firebase-authenticated APIs.
+> See [Android voice testing](../docs/api/voice-android.md) for phone setup.
 
 Open this directory in Android Studio. The single `:app` module uses Kotlin and
 Jetpack Compose. See [ARCHITECTURE.md](ARCHITECTURE.md) for feature ownership,
@@ -70,11 +70,12 @@ refresh the list and review it before trying again. Android retains backend UUID
 and opaque provider IDs. Predictions resolve details only when selected. The old
 installation uploader is no longer started. Local records are not auto-imported.
 
-Spoken prompts prefer Azure neural speech via the backend at `API_BASE_URL`, with
-device TTS as a fallback. English, Hindi and Telugu voices are chosen by the
-server. No speech-provider key belongs in the APK. See [Online TTS](../backend/README.md#rebuild-boundary)
-for backend configuration, privacy, cancellation behavior and device checks.
+Home voice conversations use native Daily WebRTC for microphone input and assistant
+audio. The backend runs Azure STT, the ride agent and Azure TTS, and saves turns and
+recordings. Partial transcripts, candidate selection, destination confirmation,
+fresh GPS and explicit Uber handoff are integrated into Home. Backgrounding ends
+the session. Onboarding/manual-screen prompts use device TTS.
 
-Microphone input now uses the [Azure STT/LLM pipeline](../backend/README.md#rebuild-boundary).
-An active voice session supports local barge-in with WebRTC VAD and hardware AEC,
-with a tap-to-interrupt fallback when echo cancellation is unavailable.
+See [Android voice testing](../docs/api/voice-android.md) for USB/Wi-Fi builds,
+credentials, lifecycle behavior and the physical-device checklist. No provider
+API keys belong in the APK.

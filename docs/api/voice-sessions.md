@@ -2,8 +2,8 @@
 
 This milestone adds authenticated Daily sessions and a self-hosted Pipecat worker.
 Optional speech recognition and recordings are described in [the STT guide](voice-stt.md).
-The backend does not yet perform LLM inference, destination lookup, or
-speech synthesis. Android integration is separate. The canonical wire contract is
+The [ride agent](voice-agent.md) and [TTS pipeline](voice-tts.md) extend this flow.
+The [Android integration](voice-android.md) connects it to the native app. The canonical wire contract is
 `backend/app/contracts/openapi.yaml`, also served at `/openapi.json` and `/docs`.
 
 ## Request flow
@@ -107,7 +107,7 @@ previously requested shutdown already established another terminal reason.
   fails the session rather than starting a duplicate bot. Before spawn, transient
   provisioning/token failures retry up to three claims.
 - Jobs use 20-second leases renewed every five seconds. Updates verify the lease
-  owner and expiry. Children exit on pipe closure or 15 seconds without commands.
+  owner and expiry. Children exit on pipe closure.
 - Shutdown stops the child, expires the room to close admission, checks Daily
   presence, bans/ejects remaining participants, and then deletes the room. Empty
   rooms skip ejection. A participant leaving between the presence check and eject
@@ -181,9 +181,9 @@ join attempt was blocked by `account-missing-payment-method`; the account owner
 has since added billing and confirmed the bot can join. Detailed troubleshooting
 logging has been removed, restoring normal sanitized lifecycle/error logging.
 
-For later Android integration, supply a fresh fix including accuracy/capture time,
-retain the original request/key across retries, join with only the user token,
-wait for `READY`/`ACTIVE`, handle terminal statuses, and call the end endpoint when
+The Android integration supplies a fresh fix including accuracy/capture time,
+retains the original request/key across retries, joins with only the user token,
+handles terminal statuses, and calls the end endpoint when
 the user explicitly stops. The backend enforces cleanup if the client disappears.
 
 ## Optional streaming STT

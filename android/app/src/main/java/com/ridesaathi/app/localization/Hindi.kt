@@ -1,6 +1,26 @@
 package com.ridesaathi.app.localization
 
 internal val hi = mapOf(
+    "voiceLocating" to "आपकी पिकअप लोकेशन खोज रहे हैं…",
+    "voiceConnecting" to "जोड़ रहे हैं…",
+    "voiceWaiting" to "सहायक का इंतज़ार है…",
+    "voiceThinking" to "सोच रहे हैं…",
+    "voiceSpeaking" to "बोल रहे हैं…",
+    "voiceLiveHint" to "सामान्य रूप से बोलें। बोलकर सहायक को बीच में रोक सकते हैं।",
+    "voiceRecordingNotice" to "इस बातचीत के लिए आपकी आवाज़ और उसका टेक्स्ट सहेजा जाता है। शुरू करने के लिए माइक्रोफ़ोन दबाएं।",
+    "voiceEnd" to "बातचीत समाप्त करें",
+    "voiceConfirm" to "हाँ, यही गंतव्य है",
+    "voiceChange" to "दूसरा गंतव्य चुनें",
+    "voiceRefreshLocation" to "मेरी लोकेशन अपडेट करें",
+    "voiceOpenUber" to "Uber खोलें",
+    "voiceUberNotice" to "अपनी राइड चुनें और Uber में बुकिंग पूरी करें।",
+    "voiceLocationFailed" to "सटीक लोकेशन चाहिए। सटीक लोकेशन चालू करके बाहर फिर कोशिश करें।",
+    "voiceDisconnected" to "वॉइस कनेक्शन समाप्त हो गया। फिर शुरू करने के लिए माइक्रोफ़ोन दबाएं।",
+    "voiceAlreadyActive" to "पिछली बातचीत अभी बंद हो रही है। थोड़ी देर में फिर कोशिश करें।",
+    "voiceTextOnly" to "इस जवाब की आवाज़ उपलब्ध नहीं है। इसे यहाँ पढ़ सकते हैं।",
+    "voiceActionFailed" to "यह कार्रवाई पूरी नहीं हुई। नया संदेश देखकर फिर कोशिश करें।",
+    "voiceHandoffExpired" to "यह Uber लिंक अब मान्य नहीं है। गंतव्य फिर पुष्टि करें।",
+
     "signInTitle" to "Google से\nसाइन इन करें",
     "signInHint" to "शुरू करने के लिए अपने Google खाते से जारी रखें।",
     "signInSafety" to "सुरक्षित, आसान साइन-इन।",

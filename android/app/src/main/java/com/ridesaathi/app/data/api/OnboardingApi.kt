@@ -12,7 +12,7 @@ import java.net.URI
 import java.net.URL
 import java.net.URLEncoder
 
-class ApiFailure(val status: Int, val code: String) : IOException(code)
+class ApiFailure(val status: Int, val code: String, val sessionId: String? = null) : IOException(code)
 
 data class ServerUser(val id: String, val name: String, val language: String, val step: String)
 
@@ -32,7 +32,7 @@ class OnboardingApi(
     var attributions by mutableStateOf<List<String>>(emptyList())
         private set
 
-    fun request(method: String, path: String, body: JSONObject? = null): JSONObject {
+    fun request(method: String, path: String, body: JSONObject? = null, idempotencyKey: String? = null): JSONObject {
         if (!validBase) throw ApiFailure(0, "SERVICE_UNAVAILABLE")
         if (Thread.currentThread().isInterrupted) throw InterruptedException()
         val idToken = token().takeIf { it.isNotBlank() } ?: throw ApiFailure(401, "UNAUTHENTICATED")
@@ -42,9 +42,10 @@ class OnboardingApi(
             connection.instanceFollowRedirects = false
             connection.useCaches = false
             connection.connectTimeout = 8_000
-            connection.readTimeout = 8_000
+            connection.readTimeout = if (path.startsWith("/v1/voice/")) 25_000 else 8_000
             connection.setRequestProperty("Authorization", "Bearer $idToken")
             connection.setRequestProperty("Accept", "application/json")
+            idempotencyKey?.let { connection.setRequestProperty("Idempotency-Key", it) }
             if (body != null) {
                 val bytes = body.toString().toByteArray(Charsets.UTF_8)
                 connection.doOutput = true
@@ -70,7 +71,11 @@ class OnboardingApi(
             if (bytes.size > 1_048_576) throw ApiFailure(502, "INVALID_RESPONSE")
             val response = runCatching { JSONObject(String(bytes, Charsets.UTF_8)) }
                 .getOrElse { throw ApiFailure(status, "INVALID_RESPONSE") }
-            if (status !in 200..299) throw ApiFailure(status, response.optJSONObject("error")?.optString("code") ?: "INTERNAL_ERROR")
+            if (status !in 200..299) {
+                val error = response.optJSONObject("error")
+                throw ApiFailure(status, error?.optString("code") ?: "INTERNAL_ERROR",
+                    error?.optJSONObject("details")?.optString("session_id")?.takeIf { it.isNotBlank() })
+            }
             if (Thread.currentThread().isInterrupted) throw InterruptedException()
             return response
         } finally { connection.disconnect() }

@@ -29,7 +29,7 @@ PostgreSQL and Firebase authentication.
 The backend also includes private Daily voice sessions and a self-hosted Pipecat
 worker with location context, optional Azure streaming STT, and private R2 recordings.
 The optional Azure OpenAI ride agent adds text replies, confirmed Uber handoffs, and pgvector memory.
-Optional [streaming TTS](docs/api/voice-tts.md) adds assistant speech and recordings. Android voice integration follows later.
+Optional [streaming TTS](docs/api/voice-tts.md) adds assistant speech and recordings. The [Android voice integration](docs/api/voice-android.md) connects native Daily audio, transcripts, destination confirmation and Uber handoff.
 See [backend setup](backend/README.md) and the [voice session guide](docs/api/voice-sessions.md).
 
 ## What It Does Not Do

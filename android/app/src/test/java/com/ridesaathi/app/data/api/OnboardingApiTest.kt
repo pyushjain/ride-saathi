@@ -69,4 +69,18 @@ class OnboardingApiTest {
     }
 
 
+    @Test fun voiceAdmissionPreservesIdempotencyAndPendingSessionIdentity() {
+        lateinit var connection: Connection
+        val api = OnboardingApi("https://api.example.com", { "token" }, open = {
+            Connection(it, 503, """{"error":{"code":"VOICE_SESSION_PENDING","details":{"session_id":"known-session"}}}""")
+                .also { c -> connection = c }
+        })
+        val error = assertThrows(ApiFailure::class.java) {
+            api.request("POST", "/v1/voice/sessions", org.json.JSONObject(), "stable-key")
+        }
+        assertEquals("known-session", error.sessionId)
+        assertEquals("stable-key", connection.getRequestProperty("Idempotency-Key"))
+        assertEquals(25000, connection.readTimeout)
+        assertFalse(connection.instanceFollowRedirects)
+    }
 }
