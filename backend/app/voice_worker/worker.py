@@ -27,7 +27,23 @@ class Worker:
     def __init__(self, factory, daily, settings, bot_factory=BotProcess):
         self.factory, self.daily, self.settings = factory, daily, settings
         self.bot_factory = bot_factory
+        self.tts_config = None
+        if settings.voice_tts_enabled:
+            from app.voice_worker.tts_config import TTSConfig
+            if not settings.voice_agent_enabled:
+                raise ValueError('TTS requires the ride agent')
+            if min(settings.tts_rate_limit_per_minute, settings.tts_global_rate_limit_per_minute) < 1:
+                raise ValueError('TTS rate limits must be positive')
+            self.tts_config = TTSConfig(settings.azure_speech_key, settings.azure_speech_region,
+                settings.azure_speech_endpoint, settings.tts_timeout_seconds,
+                settings.tts_voice_en, settings.tts_voice_hi, settings.tts_voice_te)
+            self.tts_config.validate()
         self.stt_config = None
+        if settings.voice_agent_enabled:
+            from app.integrations.llm.azure import validate_settings
+            validate_settings(settings)
+            if not settings.voice_stt_enabled or settings.voice_smoke_mode:
+                raise ValueError('The ride agent requires STT enabled and smoke mode disabled')
         if settings.voice_stt_enabled:
             self.stt_config = STTConfig(
                 settings.azure_speech_key,
@@ -47,6 +63,8 @@ class Worker:
             level=logging.INFO if stt_active else logging.WARNING,
             stt_enabled=stt_active,
             smoke_mode=settings.voice_smoke_mode,
+            agent_enabled=settings.voice_agent_enabled,
+            tts_enabled=settings.voice_tts_enabled,
         )
 
     async def run_job(self, session_id, owner):
@@ -58,6 +76,8 @@ class Worker:
         event_task = None
         reader_task = None
         persistence = None
+        agent = None
+        agent_client = None
         lifecycle = asyncio.Queue(maxsize=64)
         current_task = asyncio.current_task()
         lost = False
@@ -80,7 +100,11 @@ class Worker:
             while True:
                 item = await bot.event()
                 if isinstance(item, dict):
-                    if item.get("event") == "turn_snapshot":
+                    if item.get("event") in {"agent_started", "agent_final", "agent_aborted"} and agent:
+                        agent.offer(item)
+                    elif item.get("event") == "agent_ack" and agent:
+                        await agent.acknowledge(item["response_id"])
+                    elif item.get("event") == "turn_snapshot":
                         if not persistence.submit(item["snapshot"]):
                             await bot.send(
                                 {
@@ -109,8 +133,14 @@ class Worker:
                         return
 
         async def stop_bot():
-            nonlocal bot, persistence, reader_task, draining
+            nonlocal bot, persistence, reader_task, draining, agent, agent_client
             draining = True
+            if agent:
+                await agent.close()
+                agent = None
+            if agent_client:
+                await agent_client.aclose()
+                agent_client = None
             if bot:
                 # Keep draining snapshots and sending acknowledgements while the child flushes.
                 await bot.stop()
@@ -149,6 +179,8 @@ class Worker:
                                 "location": row.location,
                             },
                             "smoke_mode": self.settings.voice_smoke_mode,
+                            "agent_enabled": self.settings.voice_agent_enabled,
+                            "tts": asdict(self.tts_config) if self.tts_config else None,
                             "stt": (
                                 asdict(self.stt_config)
                                 if self.stt_config
@@ -159,6 +191,11 @@ class Worker:
                     )
                     event("voice.bot.started", session_id=str(session_id))
             if bot:
+                if self.settings.voice_agent_enabled:
+                    from app.modules.agent.coordinator import AgentCoordinator
+                    agent_client = httpx.AsyncClient(transport=LoggingTransport(), follow_redirects=False)
+                    agent = AgentCoordinator(self.factory, session_id, owner, self.settings, agent_client, bot.send,
+                                             on_failure=lambda: lifecycle.put_nowait("failed"))
                 persistence = TurnPersistence(self.factory, session_id, owner, bot.send)
                 reader_task = asyncio.create_task(read_events())
                 event_task = asyncio.create_task(lifecycle.get())
@@ -174,6 +211,8 @@ class Worker:
                             )
                         elif kind:
                             row = update(jobs.bot_event(kind))
+                            if agent and kind in ("user_joined", "user_left"):
+                                await agent.participant(kind == "user_joined")
                             diagnostic = getattr(bot, "failure", None) or {}
                             event(
                                 "voice.bot." + kind,

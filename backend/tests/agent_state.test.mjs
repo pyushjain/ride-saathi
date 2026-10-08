@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import { AgentStore } from '../scripts/voice_test/agent.mjs';
+const store = new AgentStore('session');
+const response = { id: 'reply', revision: 3, generation: 2, text: 'హైదరాబాద్' };
+const text = JSON.stringify(response), middle = Math.floor(text.length / 2);
+const event = { version: 1, session_id: 'session', type: 'agent.response', turn_id: 'reply', revision: 3, generation: 2, chunk_count: 2 };
+assert.equal(store.accept({ ...event, chunk_index: 1, text: text.slice(middle) }), null);
+assert.deepEqual(store.accept({ ...event, chunk_index: 0, text: text.slice(0, middle) }), response);
+assert.equal(store.accept({ ...event, generation: 1, chunk_index: 0, text }), null);
+assert.equal(store.accept({ ...event, session_id: 'other', chunk_index: 0, text }), null);
+store.accept({ version: 1, session_id: 'session', type: 'agent.superseded', generation: 3 });
+assert.equal(store.accept({ ...event, chunk_index: 1, text: text.slice(middle) }), null);

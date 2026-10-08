@@ -1203,6 +1203,201 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /v1/voice/sessions/{session_id}/location:
+    put:
+      tags:
+      - Voice
+      summary: Update Location
+      operationId: updateVoiceLocation
+      parameters:
+      - name: session_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Session Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LocationUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActionAccepted'
+        '422':
+          description: Request rejected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Request rejected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Request rejected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Request rejected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Request rejected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - FirebaseBearer: []
+  /v1/voice/sessions/{session_id}/conversation:
+    get:
+      tags:
+      - Voice
+      summary: Conversation
+      operationId: getVoiceConversation
+      parameters:
+      - name: session_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Session Id
+      - name: after_revision
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: After Revision
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 50
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+        '422':
+          description: Request rejected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Request rejected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Request rejected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Request rejected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Request rejected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - FirebaseBearer: []
+  /v1/voice/sessions/{session_id}/actions:
+    post:
+      tags:
+      - Voice
+      summary: Submit Action
+      operationId: submitVoiceAction
+      parameters:
+      - name: session_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Session Id
+      - name: idempotency-key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Idempotency-Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Action'
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActionAccepted'
+        '422':
+          description: Request rejected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Request rejected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Request rejected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Request rejected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Request rejected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - FirebaseBearer: []
 components:
   securitySchemes:
     FirebaseBearer:
@@ -1224,6 +1419,308 @@ components:
         const: no-store
       description: Do not cache this authenticated response.
   schemas:
+    Action:
+      properties:
+        action:
+          type: string
+          enum:
+          - SELECT_CANDIDATE
+          - CONFIRM_DESTINATION
+          - REJECT_DESTINATION
+          - CANCEL_REQUEST
+          title: Action
+        expected_revision:
+          type: integer
+          minimum: 0.0
+          title: Expected Revision
+        place_ref:
+          anyOf:
+          - type: string
+            maxLength: 80
+          - type: 'null'
+          title: Place Ref
+      additionalProperties: false
+      type: object
+      required:
+      - action
+      - expected_revision
+      title: Action
+    ActionAccepted:
+      properties:
+        input_id:
+          type: string
+          format: uuid
+          title: Input Id
+        generation:
+          type: integer
+          title: Generation
+        revision:
+          type: integer
+          title: Revision
+      additionalProperties: false
+      type: object
+      required:
+      - input_id
+      - generation
+      - revision
+      title: ActionAccepted
+    AgentResponse:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        input_id:
+          type: string
+          format: uuid
+          title: Input Id
+        generation:
+          type: integer
+          title: Generation
+        revision:
+          type: integer
+          title: Revision
+        code:
+          type: string
+          enum:
+          - ASK_DESTINATION
+          - CHOOSE_PLACE
+          - CONFIRM_PLACE
+          - LOCATION_REQUIRED
+          - HANDOFF_READY
+          - CANCELLED
+          - HELP
+          - UNSUPPORTED
+          - NO_PLACES
+          - PROVIDER_UNAVAILABLE
+          - PLEASE_REPEAT
+          title: Code
+        text:
+          type: string
+          title: Text
+        candidates:
+          items:
+            $ref: '#/components/schemas/Candidate'
+          type: array
+          title: Candidates
+        handoff:
+          anyOf:
+          - $ref: '#/components/schemas/Handoff'
+          - type: 'null'
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      additionalProperties: false
+      type: object
+      required:
+      - id
+      - input_id
+      - generation
+      - revision
+      - code
+      - text
+      - candidates
+      - handoff
+      - created_at
+      title: AgentResponse
+    Candidate:
+      properties:
+        ref:
+          type: string
+          maxLength: 80
+          minLength: 1
+          title: Ref
+        provider:
+          type: string
+          const: ola
+          title: Provider
+        provider_place_id:
+          type: string
+          maxLength: 512
+          minLength: 1
+          title: Provider Place Id
+        name:
+          type: string
+          maxLength: 180
+          minLength: 1
+          title: Name
+        formatted_address:
+          type: string
+          maxLength: 1024
+          minLength: 1
+          title: Formatted Address
+        latitude:
+          type: number
+          maximum: 90.0
+          minimum: -90.0
+          title: Latitude
+        longitude:
+          type: number
+          maximum: 180.0
+          minimum: -180.0
+          title: Longitude
+        attributions:
+          items:
+            $ref: '#/components/schemas/Attribution'
+          type: array
+          title: Attributions
+          default: []
+        resolved:
+          type: boolean
+          title: Resolved
+          default: false
+      additionalProperties: false
+      type: object
+      required:
+      - ref
+      - provider
+      - provider_place_id
+      - name
+      - formatted_address
+      - latitude
+      - longitude
+      title: Candidate
+    Conversation:
+      properties:
+        session_id:
+          type: string
+          format: uuid
+          title: Session Id
+        revision:
+          type: integer
+          title: Revision
+        generation:
+          type: integer
+          title: Generation
+        phase:
+          type: string
+          enum:
+          - AWAITING_DESTINATION
+          - AWAITING_SELECTION
+          - AWAITING_CONFIRMATION
+          - WAITING_FOR_LOCATION
+          - HANDOFF_READY
+          title: Phase
+        processing:
+          type: boolean
+          title: Processing
+        selected:
+          anyOf:
+          - $ref: '#/components/schemas/Candidate'
+          - type: 'null'
+        candidates:
+          items:
+            $ref: '#/components/schemas/Candidate'
+          type: array
+          title: Candidates
+        responses:
+          items:
+            $ref: '#/components/schemas/AgentResponse'
+          type: array
+          title: Responses
+        next_after_revision:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Next After Revision
+        active_handoff:
+          anyOf:
+          - $ref: '#/components/schemas/Handoff'
+          - type: 'null'
+      additionalProperties: false
+      type: object
+      required:
+      - session_id
+      - revision
+      - generation
+      - phase
+      - processing
+      - selected
+      - candidates
+      - responses
+      - next_after_revision
+      - active_handoff
+      title: Conversation
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    Handoff:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        provider:
+          type: string
+          const: uber
+          title: Provider
+          default: uber
+        app_url:
+          type: string
+          title: App Url
+        web_url:
+          type: string
+          title: Web Url
+        expires_at:
+          type: string
+          format: date-time
+          title: Expires At
+        pickup:
+          $ref: '#/components/schemas/Location'
+        destination:
+          $ref: '#/components/schemas/Candidate'
+      additionalProperties: false
+      type: object
+      required:
+      - id
+      - app_url
+      - web_url
+      - expires_at
+      - pickup
+      - destination
+      title: Handoff
+    LocationUpdate:
+      properties:
+        location:
+          $ref: '#/components/schemas/Location'
+      additionalProperties: false
+      type: object
+      required:
+      - location
+      title: LocationUpdate
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
     TurnView:
       additionalProperties: false
       properties:
@@ -1251,6 +1748,8 @@ components:
           enum:
           - CAPTURING
           - WAITING_FOR_FINAL_TRANSCRIPT
+          - SYNTHESIZING
+          - SPEAKING
           - FINALIZED
           - FAILED
           - CANCELLED
@@ -1293,14 +1792,57 @@ components:
           - PENDING
           - UPLOADED
           - FAILED
+          - SKIPPED
           title: Audio Status
           type: string
         audio_duration_ms:
           title: Audio Duration Ms
           type: integer
         stt_provider:
+          anyOf:
+          - type: string
+          - type: 'null'
           title: Stt Provider
-          type: string
+        response_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          default: null
+          title: Response Id
+        generation:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          title: Generation
+        tts_provider:
+          anyOf:
+          - maxLength: 32
+            type: string
+          - type: 'null'
+          default: null
+          title: Tts Provider
+        tts_voice:
+          anyOf:
+          - maxLength: 100
+            type: string
+          - type: 'null'
+          default: null
+          title: Tts Voice
+        tts_style:
+          anyOf:
+          - maxLength: 32
+            type: string
+          - type: 'null'
+          default: null
+          title: Tts Style
+        tts_rate:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          title: Tts Rate
         stt_confidence:
           anyOf:
           - type: number
@@ -1335,6 +1877,7 @@ components:
       - updated_at
       title: TurnView
       type: object
+
     TurnPage:
       additionalProperties: false
       properties:

@@ -2,9 +2,9 @@
 
 The optional STT pipeline consumes Daily audio in the Pipecat child process. It adds
 Silero VAD, Azure streaming recognition, private R2 recordings, live Daily transcript
-events, and authenticated turn history. Actual LLM inference, assistant turns/TTS,
-Android UI integration, audio playback APIs, and recording deletion APIs are not
-implemented in this milestone.
+events, and authenticated turn history. The optional [LLM agent](voice-agent.md) consumes
+final transcripts; optional [TTS](voice-tts.md) adds assistant speech and recordings.
+Android UI integration, recording playback APIs and deletion APIs remain unimplemented.
 
 ## Enable
 
@@ -60,8 +60,9 @@ New speech after endpointing starts a new turn while the previous recognizer dra
 At most two recognizers may drain alongside one capture. Additional speech receives
 `TURN_BUSY` and must pause before trying again. Successful nonempty turns reach the
 `FinalTurnSink.consume(FinalizedUserTurn)` extension point once, in sequence order,
-without waiting for database or recording writes. The default sink performs no
-LLM inference. The handoff includes immutable session/user/language/location context.
+without waiting for database or recording writes. When `VOICE_AGENT_ENABLED=true`,
+the sink sends final transcripts to the supervisor agent coordinator; otherwise it
+performs no LLM inference. The handoff includes immutable session/user/language/location context.
 
 Empty transcripts finalize with `EMPTY_TRANSCRIPT`; they are not handed downstream.
 Transient recognition errors and finalization timeouts fail the turn and ask the

@@ -4,7 +4,7 @@ import asyncio
 import os
 
 
-async def encode_opus(pcm):
+async def encode_opus(pcm, sample_rate=16000):
     process = await asyncio.create_subprocess_exec(
         "ffmpeg",
         "-hide_banner",
@@ -14,7 +14,7 @@ async def encode_opus(pcm):
         "-f",
         "s16le",
         "-ar",
-        "16000",
+        str(sample_rate),
         "-ac",
         "1",
         "-i",

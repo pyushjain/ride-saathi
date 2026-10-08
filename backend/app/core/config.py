@@ -6,6 +6,19 @@ from dataclasses import dataclass, field
 
 @dataclass
 class Settings:
+    voice_tts_enabled: bool = field(default_factory=lambda: os.getenv("VOICE_TTS_ENABLED", "false").lower() == "true")
+    azure_speech_endpoint: str = field(default_factory=lambda: os.getenv("AZURE_SPEECH_ENDPOINT", ""))
+    tts_timeout_seconds: float = field(default_factory=lambda: float(os.getenv("TTS_TIMEOUT_SECONDS", "8")))
+    tts_global_rate_limit_per_minute: int = field(default_factory=lambda: int(os.getenv("TTS_GLOBAL_RATE_LIMIT_PER_MINUTE", "120")))
+    tts_rate_limit_per_minute: int = field(default_factory=lambda: int(os.getenv("TTS_RATE_LIMIT_PER_MINUTE", "30")))
+    tts_voice_en: str = field(default_factory=lambda: os.getenv("TTS_VOICE_EN", "en-IN-NeerjaNeural"))
+    tts_voice_hi: str = field(default_factory=lambda: os.getenv("TTS_VOICE_HI", "hi-IN-SwaraNeural"))
+    tts_voice_te: str = field(default_factory=lambda: os.getenv("TTS_VOICE_TE", "te-IN-ShrutiNeural"))
+    voice_agent_enabled: bool = field(default_factory=lambda: os.getenv("VOICE_AGENT_ENABLED", "false").lower() == "true")
+    azure_openai_endpoint: str = field(default_factory=lambda: os.getenv("AZURE_OPENAI_ENDPOINT", ""))
+    azure_openai_key: str = field(default_factory=lambda: os.getenv("AZURE_OPENAI_KEY", ""))
+    azure_openai_model_deployment: str = field(default_factory=lambda: os.getenv("AZURE_OPENAI_MODEL_DEPLOYMENT", ""))
+    azure_openai_embedding_model_deployment: str = field(default_factory=lambda: os.getenv("AZURE_OPENAI_EMBEDDING_MODEL_DEPLOYMENT", ""))
     daily_key: str = field(default_factory=lambda: os.getenv("DAILY_API_KEY", ""))
     voice_provision_wait: float = field(
         default_factory=lambda: float(os.getenv("VOICE_PROVISION_WAIT_SECONDS", "15"))

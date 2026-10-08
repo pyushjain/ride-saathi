@@ -58,6 +58,8 @@ def claim(factory):
             from app.modules.voice.turns import reconcile
 
             reconcile(db, row.id)
+            from app.modules.agent.repository import cancel_session
+            cancel_session(db, row.id)
             if row.status not in TERMINAL and row.status != "STOPPING":
                 request_stop(row, "WORKER_LOST")
         return job.session_id, job.owner
@@ -177,6 +179,8 @@ def cleaned(row, job):
     from app.modules.voice.turns import reconcile
 
     reconcile(object_session(row), row.id)
+    from app.modules.agent.repository import cancel_session
+    cancel_session(object_session(row), row.id)
     finish(row)
     job.done = True
     job.owner = None

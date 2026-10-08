@@ -102,8 +102,7 @@ session uses a new key. No Firebase or meeting tokens are saved in browser stora
 Live transcript chunks are reassembled before display. Saved history is fetched
 from sequence zero so delayed DB updates and sequence gaps are not missed. Live and
 DB revisions are handled independently. The UI shows recording metadata, not audio
-playback; there is no signed download endpoint in this milestone. There is no LLM
-or spoken assistant response yet.
+playback; there is no signed download endpoint in this milestone. The optional agent produces text replies; enable [TTS](voice-tts.md) for spoken replies.
 
 ## Boundaries and troubleshooting
 
@@ -135,3 +134,9 @@ cd backend
 uv run --locked --extra voice pytest -q tests/test_voice_test_server.py
 node --test tests/voice_test_state.test.mjs
 ```
+
+## Ride agent
+
+Enable `VOICE_AGENT_ENABLED=true` with the [agent configuration](voice-agent.md). The browser shows localized replies, place choices, destination confirmation, GPS refresh, and an explicit Open Uber button. No ride is booked by this test tool. Restart the test server after updating it.
+
+With `VOICE_TTS_ENABLED=true`, the Ride assistant section plays remote audio and shows speech state. Use **Enable assistant audio** if the browser blocks autoplay. Assistant recordings and interrupted turns appear in the same saved history.

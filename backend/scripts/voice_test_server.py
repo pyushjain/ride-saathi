@@ -31,7 +31,7 @@ from app.modules.voice.schemas import Location  # noqa: E402
 
 ASSETS = Path(__file__).with_name("voice_test")
 TEST_UID = "ride-saathi-voice-browser-test"
-SESSION_PATH = re.compile(r"v1/voice/sessions(?:/([0-9a-fA-F-]{36})(/(?:end|turns))?)?\Z")
+SESSION_PATH = re.compile(r"v1/voice/sessions(?:/([0-9a-fA-F-]{36})(/(?:end|turns|conversation|location|actions))?)?\Z")
 
 
 class Prepare(BaseModel):
@@ -131,7 +131,7 @@ def create_app(api_url, pairing_code, *, secure=False, identity=None, client=Non
 
     @app.get("/assets/{name}")
     async def asset(name: str):
-        if name not in {"app.js", "state.mjs", "style.css"}:
+        if name not in {"app.js", "state.mjs", "agent.mjs", "playback.mjs", "style.css"}:
             raise HTTPException(404)
         media = "text/javascript" if name.endswith((".js", ".mjs")) else "text/css"
         return FileResponse(ASSETS / name, media_type=media)
@@ -197,13 +197,13 @@ def create_app(api_url, pairing_code, *, secure=False, identity=None, client=Non
                 return Response(result.content, status_code=result.status_code, media_type="application/json")
         return {"prepared": True, "test_uid": TEST_UID}
 
-    @app.api_route("/api/{path:path}", methods=["GET", "POST"])
+    @app.api_route("/api/{path:path}", methods=["GET", "POST", "PUT"])
     async def proxy(path: str, request: Request):
         match = SESSION_PATH.fullmatch(path)
         if not match:
             raise HTTPException(404)
         session_id, suffix = match.groups()
-        expected = "POST" if session_id is None or suffix == "/end" else "GET"
+        expected = "PUT" if suffix == "/location" else "POST" if session_id is None or suffix in {"/end", "/actions"} else "GET"
         if request.method != expected:
             raise HTTPException(405)
         raw = await request.body()

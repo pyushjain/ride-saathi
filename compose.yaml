@@ -2,7 +2,7 @@
 name: ride-saathi-local
 services:
   db:
-    image: postgres:17
+    image: pgvector/pgvector:0.8.2-pg17-bookworm
     environment:
       POSTGRES_DB: ride_saathi
       POSTGRES_USER: ride_saathi
@@ -32,6 +32,7 @@ services:
       USER_RPM: ${USER_RPM:-120}
       OLA_MAPS_API_KEY: ${OLA_MAPS_API_KEY:-}
       DAILY_API_KEY: ${DAILY_API_KEY:-}
+      VOICE_AGENT_ENABLED: ${VOICE_AGENT_ENABLED:-false}
       VOICE_PROVISION_WAIT_SECONDS: ${VOICE_PROVISION_WAIT_SECONDS:-15}
     volumes:
       - ./backend/app:/app/app:ro
@@ -59,10 +60,24 @@ services:
       DAILY_API_KEY: ${DAILY_API_KEY:-}
       VOICE_WORKER_CAPACITY: ${VOICE_WORKER_CAPACITY:-4}
       VOICE_SMOKE_MODE: ${VOICE_SMOKE_MODE:-false}
+      VOICE_AGENT_ENABLED: ${VOICE_AGENT_ENABLED:-false}
+      OLA_MAPS_API_KEY: ${OLA_MAPS_API_KEY:-}
+      AZURE_OPENAI_ENDPOINT: ${AZURE_OPENAI_ENDPOINT:-}
+      AZURE_OPENAI_KEY: ${AZURE_OPENAI_KEY:-}
+      AZURE_OPENAI_MODEL_DEPLOYMENT: ${AZURE_OPENAI_MODEL_DEPLOYMENT:-}
+      AZURE_OPENAI_EMBEDDING_MODEL_DEPLOYMENT: ${AZURE_OPENAI_EMBEDDING_MODEL_DEPLOYMENT:-}
       VOICE_STT_ENABLED: ${VOICE_STT_ENABLED:-false}
       VOICE_VAD_STOP_SECONDS: ${VOICE_VAD_STOP_SECONDS:-0.7}
       AZURE_SPEECH_KEY: ${AZURE_SPEECH_KEY:-}
       AZURE_SPEECH_REGION: ${AZURE_SPEECH_REGION:-}
+      VOICE_TTS_ENABLED: ${VOICE_TTS_ENABLED:-false}
+      AZURE_SPEECH_ENDPOINT: ${AZURE_SPEECH_ENDPOINT:-}
+      TTS_TIMEOUT_SECONDS: ${TTS_TIMEOUT_SECONDS:-8}
+      TTS_GLOBAL_RATE_LIMIT_PER_MINUTE: ${TTS_GLOBAL_RATE_LIMIT_PER_MINUTE:-120}
+      TTS_RATE_LIMIT_PER_MINUTE: ${TTS_RATE_LIMIT_PER_MINUTE:-30}
+      TTS_VOICE_EN: ${TTS_VOICE_EN:-en-IN-NeerjaNeural}
+      TTS_VOICE_HI: ${TTS_VOICE_HI:-hi-IN-SwaraNeural}
+      TTS_VOICE_TE: ${TTS_VOICE_TE:-te-IN-ShrutiNeural}
       R2_ENDPOINT: ${R2_ENDPOINT:-}
       R2_BUCKET: ${R2_BUCKET:-}
       R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
@@ -73,5 +88,24 @@ services:
       backend:
         condition: service_healthy
     command: ["python", "-m", "app.voice_worker.worker"]
+  memory-worker:
+    build:
+      context: ./backend
+    init: true
+    restart: on-failure
+    stop_grace_period: 50s
+    environment:
+      DATABASE_URL: postgresql+psycopg://ride_saathi:local-development-only@db/ride_saathi
+      VOICE_AGENT_ENABLED: ${VOICE_AGENT_ENABLED:-false}
+      AZURE_OPENAI_ENDPOINT: ${AZURE_OPENAI_ENDPOINT:-}
+      AZURE_OPENAI_KEY: ${AZURE_OPENAI_KEY:-}
+      AZURE_OPENAI_MODEL_DEPLOYMENT: ${AZURE_OPENAI_MODEL_DEPLOYMENT:-}
+      AZURE_OPENAI_EMBEDDING_MODEL_DEPLOYMENT: ${AZURE_OPENAI_EMBEDDING_MODEL_DEPLOYMENT:-}
+    volumes:
+      - ./backend/app:/app/app:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+    command: ["python", "-m", "app.modules.agent.memory"]
 volumes:
   postgres_data:

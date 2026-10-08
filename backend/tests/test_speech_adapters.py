@@ -141,7 +141,8 @@ def test_silero_endpoint_waits_for_configured_silence(monkeypatch):
     asyncio.run(run())
 
 
-def test_runtime_consumes_pcm_and_targets_only_verified_participant(monkeypatch):
+@pytest.mark.parametrize("agent_enabled", [False, True])
+def test_runtime_consumes_pcm_and_targets_only_verified_participant(monkeypatch, agent_enabled):
     from pipecat.frames.frames import InputAudioRawFrame
 
     from app.integrations.audio_storage import r2
@@ -152,7 +153,7 @@ def test_runtime_consumes_pcm_and_targets_only_verified_participant(monkeypatch)
     from tests.test_voice_bot import context
 
     async def run():
-        sent = []
+        sent, agent_events = [], []
         provider, store = Speech(), Storage()
         store.close = lambda: None
         monkeypatch.setattr(azure, "AzureSpeechProvider", lambda *args: provider)
@@ -169,6 +170,8 @@ def test_runtime_consumes_pcm_and_targets_only_verified_participant(monkeypatch)
         runtime = None
 
         def emit(kind, **fields):
+            if kind.startswith("agent_"):
+                agent_events.append((kind, fields))
             if kind == "turn_snapshot":
                 snapshot = fields["snapshot"]
                 asyncio.get_running_loop().call_soon(
@@ -178,7 +181,7 @@ def test_runtime_consumes_pcm_and_targets_only_verified_participant(monkeypatch)
         runtime = STTRuntime(SessionContext.parse(context()), dict(
             azure_key="key", azure_region="region", r2_endpoint="https://fixture.example",
             r2_bucket="private", r2_access_key="key", r2_secret_key="secret",
-        ), Transport(), emit)
+        ), Transport(), emit, agent_enabled=agent_enabled)
         from pipecat.audio.vad.vad_analyzer import VADState
 
         states = iter([VADState.SPEAKING, VADState.QUIET])
@@ -199,4 +202,10 @@ def test_runtime_consumes_pcm_and_targets_only_verified_participant(monkeypatch)
         assert provider.instances[0].audio == b"\0" * 1280
         assert sent and all(frame.participant_id == "verified-participant" for frame in sent)
         assert any(frame.message["type"] == "transcript.final" for frame in sent)
+        if agent_enabled:
+            assert [kind for kind, _ in agent_events] == ["agent_started", "agent_final"]
+            assert agent_events[0][1]["turn_id"] == agent_events[1][1]["turn_id"]
+            assert agent_events[1][1]["transcript"]
+        else:
+            assert not agent_events
     asyncio.run(run())

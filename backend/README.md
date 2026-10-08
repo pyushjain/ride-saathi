@@ -199,7 +199,7 @@ validation. Authentication/provider fixtures make no external calls.
 ## Rebuild boundary
 
 Daily transport, Pipecat session lifecycle, and optional streaming STT/recordings are implemented.
-Speech synthesis, LLM destination interpretation and map tiles remain unimplemented. Android's
+Map tiles remain unimplemented. Optional [streaming TTS](../docs/api/voice-tts.md) adds assistant speech and recordings. The optional [LLM agent](../docs/api/voice-agent.md) now handles destination interpretation and Uber handoff. Android's
 legacy `data/sync` files remain for existing local snapshot compatibility but
 `AppSession` no longer starts that uploader. Account data writes require the API;
 local storage is a cache, with device permissions and tutorial state kept local.
@@ -209,3 +209,5 @@ local storage is a cache, with device permissions and tutorial state kept local.
 Run `just voice-test` from the repository root for a desktop microphone test.
 Phone access uses `just voice-test --https --lan-ip <computer-IP>` and a trusted local CA.
 See [browser test setup](../docs/api/voice-browser-test.md) for pairing, credentials, and phone instructions.
+
+The [ride-agent guide](../docs/api/voice-agent.md) covers Azure OpenAI, conversation state, Uber handoff, and pgvector memory.

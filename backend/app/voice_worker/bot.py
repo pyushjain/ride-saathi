@@ -71,6 +71,7 @@ async def run_bot(payload, reader, emit):
         DailyParams(
             audio_in_enabled=True,
             audio_out_enabled=True,
+            audio_out_10ms_chunks=2,
             video_in_enabled=False,
             video_out_enabled=False,
             camera_out_enabled=False,
@@ -79,10 +80,22 @@ async def run_bot(payload, reader, emit):
     )
 
     runtime = None
+    tts = None
+    sequence = 0
+    def allocate():
+        nonlocal sequence
+        sequence += 1
+        return sequence
+    def speech_started(sequence):
+        if tts:
+            tts.interrupt(sequence=sequence)
+
     if payload.get("stt") and not smoke_mode:
         from app.voice_worker.stt_pipeline import STTRuntime
 
-        runtime = STTRuntime(context, payload["stt"], transport, emit)
+        runtime = STTRuntime(context, payload["stt"], transport, emit, agent_enabled=payload.get("agent_enabled", False),
+                             allocate=allocate, speech_started=speech_started,
+                             barge_in=lambda: tts.interrupt() if tts else None)
 
     class ContextProcessor(FrameProcessor):
         def __init__(self):
@@ -103,7 +116,21 @@ async def run_bot(payload, reader, emit):
                 return
             await self.push_frame(frame, direction)
 
-    pipeline = Pipeline([transport.input(), ContextProcessor(), transport.output()])
+    processor = ContextProcessor()
+    from app.voice_worker.tts_output import TTSOutputBridge
+    bridge = TTSOutputBridge(processor)
+
+    if runtime and payload.get('tts'):
+        from app.integrations.tts.azure import AzureTTS
+        from app.voice_worker.tts_config import TTSConfig
+        from app.voice_worker.tts_runtime import TTSRuntime
+        config = TTSConfig(**payload['tts'])
+        tts = TTSRuntime(context, config, AzureTTS(config), runtime.storage, allocate,
+                         runtime.events.emit, lambda snapshot: emit('turn_snapshot', snapshot=snapshot),
+                         bridge.output, bridge.flush, runtime.metric)
+        runtime.assistant = tts
+
+    pipeline = Pipeline([transport.input(), processor, transport.output(), bridge.observer])
     worker = PipelineWorker(
         pipeline,
         params=PipelineParams(audio_in_sample_rate=16000, audio_out_sample_rate=24000),
@@ -127,6 +154,8 @@ async def run_bot(payload, reader, emit):
         if runtime:
             runtime.participants.add(participant_id)
         if was_empty:
+            if tts:
+                tts.present = True
             emit("user_joined")
             if smoke_mode:
                 await worker.queue_frame(OutputAudioRawFrame(tone(), 24000, 1))
@@ -152,6 +181,9 @@ async def run_bot(payload, reader, emit):
                 if not participants:
                     runtime.disconnected()
             if not participants:
+                if tts:
+                    tts.present = False
+                    tts.interrupt("USER_DISCONNECTED")
                 emit("user_left")
 
     @transport.event_handler("on_error")
@@ -217,15 +249,34 @@ async def run_bot(payload, reader, emit):
         # Keep reading persistence acknowledgements while a stop command drains the bot.
         while True:
             try:
-                line = await asyncio.wait_for(reader.readline(), 15)
+                line = await reader.readline()
                 if not line:
                     stopping.set()
                     return
                 command = json.loads(line)
                 if command.get("command") == "stop":
                     stopping.set()
+                elif command.get("command") == "agent_status" and runtime:
+                    if tts and command['generation'] > tts.minimum_generation:
+                        tts.interrupt('SUPERSEDED', generation=command['generation'])
+                    runtime.events.emit(command["type"], session_id=context.session_id,
+                                        generation=command["generation"])
+                elif command.get("command") == "agent_response" and runtime:
+                    # Reuse UTF-8-safe Daily chunking; the browser validates the reassembled envelope.
+                    response = command["response"]
+                    runtime.events.emit("agent.response", session_id=context.session_id,
+                        turn_id=response["id"], revision=response["revision"], generation=response["generation"],
+                        text=json.dumps(response, ensure_ascii=False))
+                    if response["code"] == "LOCATION_REQUIRED":
+                        runtime.events.emit("location.required", session_id=context.session_id,
+                                            generation=response["generation"], revision=response["revision"])
+                    if tts:
+                        tts.offer(response, speech_sequence=command.get('speech_sequence', 0),
+                                  error=command.get('tts_error'))
+                    emit("agent_ack", response_id=response["id"])
                 elif command.get("command") == "turn_ack" and runtime:
-                    runtime.manager.acknowledge(command["turn_id"], command["revision"], command["success"])
+                    if not tts or not tts.acknowledge(command['turn_id'], command['revision'], command['success']):
+                        runtime.manager.acknowledge(command["turn_id"], command["revision"], command["success"])
             except (TimeoutError, ValueError, KeyError):
                 stopping.set()
                 return

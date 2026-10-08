@@ -53,3 +53,14 @@ class OlaProvider(HTTPProvider):
             "suggestions": suggestions,
             "attributions": html_credits(data.get("html_attributions", [])),
         }
+
+    async def text_search(self, query, language, bias):
+        return await self.request('GET', 'https://api.olamaps.io/places/v1/textsearch',
+            params={'input': query, 'language': language, 'location': f'{bias[0]},{bias[1]}',
+                    'radius': 50000, 'api_key': self.key},
+            headers={'X-Request-Id': str(uuid4())})
+
+    async def details(self, place_id, language):
+        return await self.request('GET', 'https://api.olamaps.io/places/v1/details',
+            params={'place_id': place_id, 'language': language, 'api_key': self.key},
+            headers={'X-Request-Id': str(uuid4())})

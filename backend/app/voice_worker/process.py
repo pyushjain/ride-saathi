@@ -63,7 +63,7 @@ class BotProcess:
         try:
             payload = json.loads(line)
             kind = payload.get("event")
-            if kind in {"turn_snapshot", "turn_metric"}:
+            if kind in {"turn_snapshot", "turn_metric", "agent_started", "agent_final", "agent_aborted", "agent_ack"}:
                 return payload
             if kind == "failed":
                 self.failure = {

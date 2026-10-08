@@ -58,13 +58,14 @@ class ActiveTurn:
 
 class TurnManager:
     def __init__(self, context, speech, storage, emit, persist, metric, *, sink=None,
-                 encoder=encode_opus, final_timeout=5, max_seconds=60, retry_seconds=30):
+                 encoder=encode_opus, final_timeout=5, max_seconds=60, retry_seconds=30, allocate=None):
         self.context, self.speech, self.storage = context, speech, storage
         self.emit, self.persist, self.metric = emit, persist, metric
         self.sink, self.encoder = sink or FinalTurnSink(), encoder
         self.final_timeout, self.max_seconds, self.retry_seconds = final_timeout, max_seconds, retry_seconds
         self.active = None
         self.turns = {}
+        self.allocate = allocate
         self.sequence = 0
         self.next_delivery = 1
         self.preroll = bytearray()
@@ -130,7 +131,7 @@ class TurnManager:
             self.sequence += 1
             stamp = now()
             turn = ActiveTurn(TurnSnapshot(
-                id=uuid4(), session_id=self.context.session_id, sequence=self.sequence, revision=1,
+                id=uuid4(), session_id=self.context.session_id, sequence=self.allocate() if self.allocate else self.sequence, revision=1,
                 state="CAPTURING", started_at=stamp - timedelta(seconds=len(self.preroll) / PCM_BYTES_PER_SECOND),
                 language=self.context.language, stt_provider=self.speech.name,
             ))

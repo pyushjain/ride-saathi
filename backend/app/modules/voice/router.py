@@ -112,3 +112,37 @@ def list_turns(
     return turns.history(
         db, claims["uid"], session_id, query.after_sequence, query.limit
     )
+
+
+# Agent endpoints share the voice session's Firebase ownership boundary.
+from app.modules.agent import repository as agent_repo  # noqa: E402
+from app.modules.agent import schemas as agent_schemas  # noqa: E402
+
+
+def require_agent(request):
+    if not request.app.state.settings.voice_agent_enabled:
+        raise ApiError(503, 'AGENT_DISABLED', 'The ride agent is not enabled.')
+
+
+@router.put('/{session_id}/location', response_model=agent_schemas.ActionAccepted,
+            operation_id='updateVoiceLocation')
+def update_location(session_id: UUID, body: agent_schemas.LocationUpdate, claims: Identity,
+                    db: DB, request: Request):
+    require_agent(request)
+    return agent_repo.update_location(db, claims['uid'], session_id, body)
+
+
+@router.get('/{session_id}/conversation', response_model=agent_schemas.Conversation,
+            operation_id='getVoiceConversation')
+def conversation(session_id: UUID, claims: Identity, db: DB, request: Request,
+                 query: Annotated[agent_schemas.HistoryQuery, Query()]):
+    require_agent(request)
+    return agent_repo.history(db, claims['uid'], session_id, query)
+
+
+@router.post('/{session_id}/actions', response_model=agent_schemas.ActionAccepted,
+             operation_id='submitVoiceAction', status_code=202)
+def submit_action(session_id: UUID, body: agent_schemas.Action, claims: Identity, db: DB,
+                  request: Request, idempotency_key: Annotated[UUID, Header()]):
+    require_agent(request)
+    return agent_repo.action(db, claims['uid'], session_id, idempotency_key, body)

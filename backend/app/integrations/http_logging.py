@@ -1,5 +1,6 @@
 """Outbound HTTP logging for the shared HTTPX client and Firebase's Requests transport."""
 
+import asyncio
 import logging
 from contextlib import suppress
 from functools import wraps
@@ -25,9 +26,12 @@ def completed(fields, start, status):
 
 def failed(fields, start, error):
     # Never include exception messages: HTTP errors often embed URLs or credentials.
+    # Superseded voice turns and shutdown cancel requests intentionally. Preserve
+    # cancellation propagation, but do not report it as a provider failure.
+    cancelled = isinstance(error, asyncio.CancelledError)
     event(
-        "http.outbound.failed",
-        level=logging.ERROR,
+        "http.outbound.cancelled" if cancelled else "http.outbound.failed",
+        level=logging.INFO if cancelled else logging.ERROR,
         **fields,
         duration_ms=elapsed(start),
         error_type=type(error).__name__,

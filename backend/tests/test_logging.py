@@ -151,3 +151,24 @@ def test_concurrent_request_correlation(events):
             "http.outbound.completed",
             "http.inbound.completed",
         ]
+
+
+def test_outbound_cancellation_is_informational_and_propagates(events):
+    async def handle(request):
+        raise asyncio.CancelledError('private-cancellation-context')
+
+    async def run():
+        async with httpx.AsyncClient(
+            transport=LoggingTransport(httpx.MockTransport(handle))
+        ) as client:
+            with pytest.raises(asyncio.CancelledError):
+                await client.get('https://example.com/private-path?token=private-token')
+
+    asyncio.run(run())
+    logs = fields(events)
+    assert [entry['event'] for entry in logs] == [
+        'http.outbound.started', 'http.outbound.cancelled'
+    ]
+    record = next(r for r in events.records if getattr(r, 'event_fields', {}).get('event') == 'http.outbound.cancelled')
+    assert record.levelname == 'INFO'
+    assert 'private' not in json.dumps(logs)

@@ -345,3 +345,16 @@ def test_fatal_stt_failure_disables_capture_and_requests_session_failure():
         assert ("stt_fatal", 1) in h.metrics
         await h.manager.close()
     asyncio.run(run())
+
+
+def test_assistant_sequence_gaps_do_not_block_user_final_delivery():
+    async def run():
+        sequences = iter([1, 3])
+        h = Harness(allocate=lambda: next(sequences))
+        await h.begin()
+        await h.finish()
+        await h.begin()
+        await h.finish()
+        assert [turn.sequence for turn in h.sink.turns] == [1, 3]
+        await h.manager.close()
+    asyncio.run(run())

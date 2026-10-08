@@ -49,7 +49,7 @@ async def policy(request: Request, call_next):
                 # These operations validate allowed keys with strict Pydantic query models.
                 accepts_query = request.url.path.startswith("/v1/places/") or (
                     request.method == "GET"
-                    and re.fullmatch(r"/v1/voice/sessions/[^/]+/turns", request.url.path)
+                    and re.fullmatch(r"/v1/voice/sessions/[^/]+/(?:turns|conversation)", request.url.path)
                 )
                 if not accepts_query and request.query_params:
                     raise ApiError(

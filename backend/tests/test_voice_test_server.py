@@ -32,6 +32,7 @@ def test_pairing_proxy_scope_and_credentials():
     with harness(upstream) as client:
         assert client.get("/").status_code == 200
         assert client.get("/assets/app.js").status_code == 200
+        assert client.get("/assets/playback.mjs").status_code == 200
         assert client.get("/assets/state.mjs").headers["content-type"].startswith("text/javascript")
         assert client.get("/assets/voice_test_server.py").status_code == 404
         assert client.post("/api/v1/voice/sessions", json={}).status_code == 401
