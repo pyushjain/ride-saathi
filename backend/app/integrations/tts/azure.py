@@ -1,16 +1,17 @@
 """Azure SDK callbacks bridge to a bounded async stream without blocking VAD."""
 import asyncio
 import threading
-from xml.sax.saxutils import escape, quoteattr
+from xml.sax.saxutils import quoteattr
 
 from app.integrations.tts import TTSError
+from app.integrations.tts.pronunciation import spoken_markup
 
 
 def ssml(config, text, language, code):
     style, rate = config.expression(language, code)
-    body = f'<prosody rate="{rate:+d}%">{escape(text)}</prosody>'
+    body = f'<prosody rate="{rate:+d}%">{spoken_markup(text, language, code)}</prosody>'
     if style:
-        body = f'<mstts:express-as style={quoteattr(style)} styledegree="0.7">{body}</mstts:express-as>'
+        body = f'<mstts:express-as style={quoteattr(style)} styledegree={quoteattr(config.style_degree(code))}>{body}</mstts:express-as>'
     return (f'<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" '
             f'xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="{language}-IN">'
             f'<voice name={quoteattr(config.voice(language))}>{body}</voice></speak>')

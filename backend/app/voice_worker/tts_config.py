@@ -32,5 +32,10 @@ class TTSConfig:
         voice = self.voice(language)
         expressive = voice in {'en-IN-NeerjaNeural', 'hi-IN-SwaraNeural'}
         error = code in {'NO_PLACES', 'PROVIDER_UNAVAILABLE', 'PLEASE_REPEAT'}
-        style = ('empathetic' if error else 'cheerful' if code == 'HANDOFF_READY' else None) if expressive else None
-        return style, -5 if error else 0
+        # Light warmth across the conversation, rather than a neutral IVR voice
+        # that abruptly becomes cheerful only at the end. Never pitch-shift it.
+        style = ('empathetic' if error else 'cheerful') if expressive else None
+        return style, -5 if error else -2
+
+    def style_degree(self, code):
+        return '0.55' if code in {'NO_PLACES', 'PROVIDER_UNAVAILABLE', 'PLEASE_REPEAT'} else '0.35'

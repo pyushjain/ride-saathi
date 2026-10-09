@@ -62,7 +62,8 @@ internal class DeviceSpeechOutput(context: Context) : SpeechOutput {
             complete(prompt.id, SpeechResult.FAILED)
             return
         }
-        tts.setSpeechRate(1.22f)
+        tts.setSpeechRate(1.0f)
+        tts.setPitch(1.0f)
         tts.setAudioAttributes(AudioAttributes.Builder().setUsage(
             if (audioManager.mode == AudioManager.MODE_IN_COMMUNICATION) AudioAttributes.USAGE_VOICE_COMMUNICATION
             else AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)

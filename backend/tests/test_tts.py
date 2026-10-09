@@ -31,7 +31,7 @@ def test_ssml_is_escaped_and_styles_are_voice_specific():
     assert '&lt;voice&gt; &amp; hospital' in value and 'cheerful' in value
     assert 'express-as' not in ssml(config, 'test', 'te', 'PROVIDER_UNAVAILABLE')
     assert 'rate="-5%"' in ssml(config, 'test', 'te', 'PROVIDER_UNAVAILABLE')
-    assert 'express-as' not in ssml(config, 'confirm', 'hi', 'CONFIRM_PLACE')
+    assert 'styledegree="0.35"' in ssml(config, 'confirm', 'hi', 'CONFIRM_PLACE')
 
 
 def test_assistant_persistence_and_limits(voice, factory):

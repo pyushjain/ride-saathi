@@ -26,10 +26,27 @@ count. A rate-limit/DB-admission failure preserves text and skips speech. There 
 no automatic synthesis retry, provider fallback, greeting or reconnect replay.
 
 Expression is selected from validated response codes, never arbitrary LLM SSML.
-Neerja/Swara use mildly cheerful delivery for handoff-ready and empathetic delivery
-for unavailable/no-place/repeat responses. Confirmation questions are neutral.
-Shruti has neutral style; error/clarification speech uses a 5% slower rate. Text is
-XML-escaped, and voice configuration must match the session language.
+Neerja and Swara use restrained cheerful delivery (style degree 0.35) for normal
+conversation and empathetic delivery (0.55) for unavailable/no-place/repeat replies.
+Regular speech is 2% slower; clarification/error speech is 5% slower. Pitch is
+unchanged. Shruti and other voices without known style support receive rate-only
+prosody, never unsupported style tags.
+
+Replies use brief, conversational language in English, Hindi, and Telugu. They
+continue to ask for destination confirmation and make clear that booking finishes
+in Uber. A reviewed, speech-only alias table renders common Hyderabad names,
+Ride Saathi, and Uber in native Hindi/Telugu script, without modifying displayed
+place names or provider data. Choices have short 180 ms pauses. Unknown names
+remain untouched; aliases are escaped as XML and cannot inject markup.
+
+Android onboarding/manual prompts use the device engine at normal speed and pitch
+(previously 1.22x speed). These prompts are separate from the Azure conversation
+voice and will still vary with the phone's installed TTS engine.
+
+Voice style support was checked against the configured Azure resource and
+[Microsoft's voice catalog](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/language-support?tabs=tts).
+Pronunciation aliases use the documented
+[SSML sub element](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/speech-synthesis-markup-pronunciation).
 
 ## Output and interruption
 
@@ -80,7 +97,7 @@ Provider-only check (synthetic phrases, no persistent recording writes):
 
 ```sh
 cd backend
-doppler run --no-fallback -- uv run --locked --extra voice python scripts/smoke_tts.py --live
+doppler run --no-fallback -- uv run --locked --extra voice python scripts/smoke_tts.py --live --output-dir ../voice-samples/ride-saathi-v2
 ```
 
 Restart the browser tester, start a session and ask for a destination. Verify text
@@ -88,3 +105,12 @@ and audible response, then assistant turn persistence and `UPLOADED`. Interrupt 
 long reply with a new destination and check that old speech stops, the row becomes
 `CANCELLED`, and the new response plays. Also test all three languages, microphone
 mute/unmute, leaving during speech and autoplay recovery.
+
+### Listening samples
+
+The optional output directory contains synthetic 24 kHz mono WAV dialogues and
+matching scripts for all three languages. Listen for brand/place pronunciation,
+question intonation, warmth, and whether pauses feel natural. Successful synthesis
+and low first-audio latency alone do not establish perceived voice quality.
+Backend/worker deployment is required for these source changes to reach an existing
+running service; no deployment is performed by the sample script.
