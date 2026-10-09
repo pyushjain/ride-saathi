@@ -72,8 +72,14 @@ installation uploader is no longer started. Local records are not auto-imported.
 
 Home voice conversations use native Daily WebRTC for microphone input and assistant
 audio. The backend runs Azure STT, the ride agent and Azure TTS, and saves turns and
-recordings. Partial transcripts, candidate selection, destination confirmation,
-fresh GPS and explicit Uber handoff are integrated into Home. Backgrounding ends
+recordings. The voice journey has three views: booking (including inline connection, listening
+and processing), location choices, and destination confirmation. Pickup refresh
+and Uber handoff remain within destination confirmation. Existing choices stay
+visible but disabled while an action or new utterance is processed. Completed
+accounts refresh without a blocking startup dialog; permitted GPS lookup starts
+on Home and reuses only accurate fixes up to 30 seconds old at admission.
+Conversation reads run before status/transcript recovery on a separate poll worker
+so those reads do not queue ahead of user actions. Back or End conversation closes the session. Backgrounding ends
 the session. Onboarding/manual-screen prompts use device TTS.
 
 See [Android voice testing](../docs/api/voice-android.md) for USB/Wi-Fi builds,

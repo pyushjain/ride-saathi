@@ -9,6 +9,20 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 class OnboardingApiTest {
+    @Test fun bootstrapReadsOptionalGooglePhotoUrl() {
+        val photoUrl = "https://lh3.googleusercontent.com/example"
+        for (value in listOf(photoUrl, null, "")) {
+            val response = org.json.JSONObject()
+                .put("id", "user-id").put("display_name", "Pilot")
+                .put("preferred_language", "en").put("onboarding_step", "completed")
+                .put("photo_url", value ?: org.json.JSONObject.NULL)
+            val api = OnboardingApi("https://api.example.com", { "token" }, open = {
+                Connection(it, 200, response.toString())
+            })
+            assertEquals(value?.takeIf { it.isNotBlank() }, api.bootstrap("en").photoUrl)
+        }
+    }
+
     private class Connection(url: URL, private val status: Int, private val json: String) : HttpURLConnection(url) {
         val output = ByteArrayOutputStream()
         override fun connect() {}

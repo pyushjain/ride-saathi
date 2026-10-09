@@ -29,9 +29,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.ridesaathi.app.AppSession
 import com.ridesaathi.app.core.ui.components.*
-import androidx.compose.ui.semantics.contentDescription
 import com.ridesaathi.app.feature.destination.DestinationSearchScreen
 import com.ridesaathi.app.feature.home.HomeRoute
+import com.ridesaathi.app.feature.home.VoiceBookingRoute
 import com.ridesaathi.app.feature.onboarding.OnboardingStep
 import com.ridesaathi.app.feature.onboarding.OnboardingRoute
 import com.ridesaathi.app.feature.places.PlaceEditorRoute
@@ -43,7 +43,7 @@ import com.ridesaathi.app.navigation.SearchLocationActions
 
 @Composable
 internal fun AppSession.AppNavigation() {
-    if (account.busy) androidx.compose.ui.window.Dialog(onDismissRequest = {}) {
+    if (account.busy && !account.restoringSession) androidx.compose.ui.window.Dialog(onDismissRequest = {}) {
         Surface(shape = MaterialTheme.shapes.large) {
             Box(Modifier.padding(32.dp)) { CircularProgressIndicator() }
         }
@@ -60,19 +60,15 @@ internal fun AppSession.AppNavigation() {
     val illustratedIntro = screen == AppScreen.Onboarding &&
         (onboarding.step == OnboardingStep.Authentication ||
             (onboarding.step == OnboardingStep.Introduction && onboarding.introPage in 0..4))
-    Column(Modifier.fillMaxSize().then(if (illustratedIntro) Modifier else Modifier.safeDrawingPadding()).imePadding()) {
-        if (!illustratedIntro) RideScreenHeader(
+    val fullBleed = illustratedIntro || screen == AppScreen.Home
+    Column(Modifier.fillMaxSize().then(if (fullBleed) Modifier else Modifier.safeDrawingPadding()).imePadding()) {
+        if (!fullBleed) RideScreenHeader(
             modifier = if (screen == AppScreen.Onboarding && onboarding.step == OnboardingStep.Language) Modifier.height(50.dp) else Modifier,
             onBack = if (canNavigateBackFromHeader() && !(screen == AppScreen.Onboarding && onboarding.step == OnboardingStep.Introduction && onboarding.introPage == 0)) ::navigateBack else null,
             backLabel = word("back"),
             // Brand belongs to the illustrated pages; search/confirmation use a quiet back header.
-            showBrand = screen !in listOf(AppScreen.Clarification, AppScreen.SharedChoices, AppScreen.DestinationSearch, AppScreen.RideConfirmation),
-            brandAtStart = screen == AppScreen.Home,
-            trailing = {
-                if (screen == AppScreen.Home) {
-                    FilledTonalIconButton(onClick = { openSettings() }, colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = com.ridesaathi.app.core.ui.theme.RideColors.Mint), modifier = Modifier.size(48.dp).semantics { contentDescription = word("settings") }) { Text(profile.name.take(1).uppercase(), style = MaterialTheme.typography.titleLarge) }
-                }
-            }
+            showBrand = screen !in listOf(AppScreen.VoiceBooking, AppScreen.Clarification, AppScreen.SharedChoices, AppScreen.DestinationSearch, AppScreen.RideConfirmation),
+
         )
         if (screen in listOf(AppScreen.PlaceEditor, AppScreen.DestinationSearch, AppScreen.SharedChoices, AppScreen.RideConfirmation)) {
             account.api.attributions.forEach { credit -> Text(credit, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 24.dp)) }
@@ -111,6 +107,8 @@ internal fun AppSession.AppNavigation() {
                     PlaceEditorRoute(Modifier.fillMaxSize())
                 } else if (activeScreen == AppScreen.Settings) {
                     SettingsRoute(Modifier.fillMaxSize())
+                } else if (activeScreen == AppScreen.VoiceBooking) {
+                    VoiceBookingRoute()
                 } else if (activeScreen == AppScreen.Home) {
                     HomeRoute()
                 } else if (activeScreen == AppScreen.Onboarding) {

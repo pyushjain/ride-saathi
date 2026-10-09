@@ -1,6 +1,25 @@
 package com.ridesaathi.app.localization
 
 internal val te = mapOf(
+    "bookingTitle" to "మీరు ఎక్కడికి\nవెళ్లాలి?",
+    "bookingHint" to "నొక్కి, మీ గమ్యస్థానాన్ని చెప్పండి.",
+    "bookingTapSpeak" to "మాట్లాడటానికి నొక్కండి",
+    "googleProfilePhoto" to "ప్రొఫైల్ ఫోటో",
+    "voiceBooking" to "వాయిస్ రైడ్",
+    "voiceDestinationTitle" to "మీరు ఎక్కడికి వెళ్లాలనుకుంటున్నారు?",
+    "voiceDestinationHint" to "ఒక ప్రదేశం, స్టేషన్ లేదా గుర్తు చెప్పండి.",
+    "voiceChooseTitle" to "మీ గమ్యస్థానాన్ని ఎంచుకోండి",
+    "voiceChooseHint" to "కింద ప్రదేశాన్ని ఎంచుకోండి లేదా దాని సంఖ్య చెప్పండి.",
+    "voiceConfirmTitle" to "ఇదే సరైన ప్రదేశమా?",
+    "voiceConfirmHint" to "గమ్యస్థానాన్ని చూసి, Uber తెరవడానికి అవును చెప్పండి లేదా నిర్ధారించండి.",
+    "voicePickupTitle" to "మీ పికప్‌ను అప్‌డేట్ చేయండి",
+    "voicePickupHint" to "గమ్యస్థానం నిర్ధారించబడింది. కొనసాగడానికి పికప్ లొకేషన్‌ను అప్‌డేట్ చేయండి.",
+    "voiceReadyTitle" to "కొనసాగడానికి సిద్ధం",
+    "voiceFindingHint" to "మీ గమ్యస్థానాన్ని వెతుకుతున్నాం…",
+    "voiceYouSaid" to "మీరు చెప్పింది",
+    "voiceShowAddress" to "పూర్తి చిరునామా",
+    "voiceHideAddress" to "చిరునామా దాచు",
+
     "voiceLocating" to "మీ పికప్ లొకేషన్‌ను వెతుకుతున్నాం…",
     "voiceConnecting" to "కనెక్ట్ చేస్తున్నాం…",
     "voiceWaiting" to "మీ సహాయకుడి కోసం వేచి ఉన్నాం…",

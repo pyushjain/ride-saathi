@@ -111,7 +111,7 @@ class PilotFlowTest {
         ui.onNodeWithText("beta ka ghar").assertExists()
         ui.onNodeWithContentDescription(Words.get("hi", "speak")).assertIsDisplayed()
         transcript("हाँ नहीं")
-        ui.onNodeWithText(Words.get("hi", "rideTo")).assertExists()
+        ui.onNodeWithText(Words.get("hi", "bookingTitle")).assertExists()
     }
 
     @Test
@@ -121,7 +121,7 @@ class PilotFlowTest {
         ui.onNodeWithText(Words.get("en", "confirm")).assertExists()
         ui.onNodeWithContentDescription(Words.get("en", "speak")).assertIsDisplayed()
         transcript("no")
-        ui.onNodeWithText(Words.get("en", "rideTo")).assertExists()
+        ui.onNodeWithText(Words.get("en", "bookingTitle")).assertExists()
     }
 
     @Test
@@ -157,7 +157,7 @@ class PilotFlowTest {
         assertEquals("te", LocalStore(context).profile().language)
         scenario!!.recreate()
         ui.waitForIdle()
-        ui.onNodeWithText(Words.get("te", "rideTo")).assertExists()
+        ui.onNodeWithText(Words.get("te", "bookingTitle")).assertExists()
         transcript("నన్ను ఇంటికి తీసుకెళ్లండి")
         ui.onNodeWithText(Words.get("te", "confirm")).assertExists()
         transcript("కాదు")
@@ -267,7 +267,7 @@ class PilotFlowTest {
         ui.onNodeWithText(Words.get("en", "onboardingPlacesTitle")).assertExists()
         ui.onNodeWithText("Family").assertExists()
         ui.onNodeWithText(Words.get("en", "finish")).performClick()
-        ui.onNodeWithText(Words.get("en", "rideTo")).assertExists()
+        ui.onNodeWithText(Words.get("en", "bookingTitle")).assertExists()
         assertTrue(LocalStore(context).profile().completed)
         assertEquals(2, LocalStore(context).places().size)
     }
@@ -279,7 +279,7 @@ class PilotFlowTest {
         completeIntroduction("en")
         repeat(2) { ui.onNodeWithText(Words.get("en", "continue")).performClick(); ui.waitForIdle() }
         ui.onNodeWithText(Words.get("en", "finish")).performClick()
-        ui.onNodeWithText(Words.get("en", "rideTo")).assertExists()
+        ui.onNodeWithText(Words.get("en", "bookingTitle")).assertExists()
         assertEquals(listOf(home), LocalStore(context).places())
     }
 
@@ -306,7 +306,7 @@ class PilotFlowTest {
             it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         }
         ui.waitUntil(10_000) {
-            ui.onAllNodesWithText(Words.get("en", "rideTo")).fetchSemanticsNodes().isNotEmpty()
+            ui.onAllNodesWithText(Words.get("en", "bookingTitle")).fetchSemanticsNodes().isNotEmpty()
         }
         ui.onNodeWithContentDescription(Words.get("en", "speak")).assertIsDisplayed()
     }

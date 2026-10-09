@@ -141,6 +141,18 @@ import com.android.tools.screenshot.PreviewTest
 
 @PreviewTest
 @Preview(widthDp = 320, heightDp = 640, fontScale = 1.4f)
+@Composable fun HomeLargeText() = HomePreview()
+
+@PreviewTest
+@Preview(widthDp = 390, heightDp = 780, fontScale = 1f)
+@Composable fun HomeHindi() = HomePreview("hi")
+
+@PreviewTest
+@Preview(widthDp = 390, heightDp = 780, fontScale = 1f)
+@Composable fun HomeTelugu() = HomePreview("te")
+
+@PreviewTest
+@Preview(widthDp = 320, heightDp = 640, fontScale = 1.4f)
 @Composable fun LanguageLargeText() = LanguagePreview()
 
 @PreviewTest

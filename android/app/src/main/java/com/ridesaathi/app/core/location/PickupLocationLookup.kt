@@ -11,7 +11,7 @@ import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
 
-/** Fresh high-accuracy pickup position; intentionally stricter than the nearby-search lookup. */
+/** High-accuracy pickup position; fresh by default, with opt-in bounded reuse. */
 internal class PickupLocationLookup(private val context: Context) {
     enum class Failure { PermissionDenied, Unavailable }
 
@@ -21,7 +21,7 @@ internal class PickupLocationLookup(private val context: Context) {
         generation++; cancellation?.cancel(); cancellation = null
     }
 
-    fun lookup(onSuccess: (Location) -> Unit, onFailure: (Failure) -> Unit) {
+    fun lookup(onSuccess: (Location) -> Unit, onFailure: (Failure) -> Unit, maxUpdateAgeMillis: Long = 0) {
         val manager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
         if (!manager.isProviderEnabled(LocationManager.GPS_PROVIDER) && !manager.isProviderEnabled(
                 LocationManager.NETWORK_PROVIDER
@@ -42,11 +42,15 @@ internal class PickupLocationLookup(private val context: Context) {
         val current = generation
         val token = CancellationTokenSource().also { cancellation = it }
         val request = CurrentLocationRequest.Builder().setPriority(Priority.PRIORITY_HIGH_ACCURACY)
-            .setMaxUpdateAgeMillis(0).setDurationMillis(15_000).build()
+            .setMaxUpdateAgeMillis(maxUpdateAgeMillis).setDurationMillis(15_000).build()
         LocationServices.getFusedLocationProviderClient(context)
             .getCurrentLocation(request, token.token)
             .addOnSuccessListener { location ->
                 if (current != generation) return@addOnSuccessListener
+                if (maxUpdateAgeMillis > 0 && location != null && location.hasAccuracy() && location.accuracy > 250f) {
+                    lookup(onSuccess, onFailure)
+                    return@addOnSuccessListener
+                }
                 if (location == null || (location.hasAccuracy() && location.accuracy > 250f)) onFailure(
                     Failure.Unavailable
                 )

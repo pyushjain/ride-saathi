@@ -25,7 +25,10 @@ import java.util.concurrent.TimeUnit
 internal class AccountController(private val app: AppSession) {
     private val worker = Executors.newSingleThreadExecutor()
     private val firebase by lazy { FirebaseAuth.getInstance() }
+    val signedIn: Boolean get() = firebase.currentUser != null
     var busy by mutableStateOf(false)
+        private set
+    var restoringSession by mutableStateOf(false)
         private set
     var ready by mutableStateOf(false)
         private set
@@ -72,7 +75,8 @@ internal class AccountController(private val app: AppSession) {
 
     fun resume() {
         if (!ready && !busy && firebase.currentUser != null) {
-            app.onboarding.showAuthentication()
+            restoringSession = app.profile.completed
+            if (!app.profile.completed) app.onboarding.showAuthentication()
             recover()
         }
     }
@@ -83,12 +87,14 @@ internal class AccountController(private val app: AppSession) {
             needsRecovery = false
             savedName = user.name
             serverStep = user.step
-            app.profile = app.profile.copy(name = user.name, language = user.language, completed = user.step == "completed")
+            app.profile = app.profile.copy(name = user.name, language = user.language,
+                completed = user.step == "completed", photoUrl = user.photoUrl)
             app.store.saveProfile(app.profile)
             app.places = places
             app.store.savePlaces(places)
             app.speechOutput.updateLanguage()
-            app.onboarding.restore(user.step)
+            // A completed account may already be showing a shared destination or another screen.
+            if (app.screen == AppScreen.Onboarding || user.step != "completed") app.onboarding.restore(user.step)
             after()
         }
     }
@@ -143,13 +149,21 @@ internal class AccountController(private val app: AppSession) {
             app.runOnUiThread {
                 if (app.isDestroyed) return@runOnUiThread
                 busy = false
+                restoringSession = false
                 result.onSuccess(success).onFailure { error ->
                     if (error is ApiFailure && error.code == "USER_NOT_FOUND") {
                         ready = false; needsRecovery = true
                         recover()
                         return@onFailure
                     }
-                    if (error is ApiFailure && error.status == 401) { ready = false; firebase.signOut() }
+                    if (error is ApiFailure && error.status == 401) {
+                        ready = false
+                        firebase.signOut()
+                        app.voice.endSession()
+                        app.onboarding.showAuthentication()
+                        app.message = app.word("signInRequired")
+                        return@onFailure
+                    }
                     if (ambiguousCreate) {
                         if (refreshed != null) { app.places = refreshed; app.store.savePlaces(refreshed) }
                         else { ready = false; needsRecovery = true }

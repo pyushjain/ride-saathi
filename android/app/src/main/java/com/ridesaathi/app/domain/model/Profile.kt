@@ -5,5 +5,6 @@ data class Profile(
     val language: String = "en",
     val completed: Boolean = false,
     val introSeen: Boolean = false,
-    val tutorialSeen: Boolean = false
+    val tutorialSeen: Boolean = false,
+    val photoUrl: String? = null
 )

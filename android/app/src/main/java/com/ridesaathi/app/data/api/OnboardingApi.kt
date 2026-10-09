@@ -14,7 +14,7 @@ import java.net.URLEncoder
 
 class ApiFailure(val status: Int, val code: String, val sessionId: String? = null) : IOException(code)
 
-data class ServerUser(val id: String, val name: String, val language: String, val step: String)
+data class ServerUser(val id: String, val name: String, val language: String, val step: String, val photoUrl: String? = null)
 
 /** Firebase ID tokens are obtained for each request; no mutation is automatically replayed. */
 class OnboardingApi(
@@ -141,7 +141,8 @@ class OnboardingApi(
             .put("formatted_address", point.address).put("latitude", point.latitude).put("longitude", point.longitude)
     }
     private fun user(value: JSONObject) = ServerUser(value.getString("id"), if (value.isNull("display_name")) "" else value.getString("display_name"),
-        value.getString("preferred_language"), value.getString("onboarding_step"))
+        value.getString("preferred_language"), value.getString("onboarding_step"),
+        value.optString("photo_url").takeIf { it.isNotBlank() && it != "null" })
     private fun saved(value: JSONObject, home: Boolean) = SavedPlace(value.getString("id"), value.getString("label"), emptyList(),
         value.getString("formatted_address"), value.getDouble("latitude"), value.getDouble("longitude"), home,
         value.getString("provider"), value.getString("provider_place_id"))

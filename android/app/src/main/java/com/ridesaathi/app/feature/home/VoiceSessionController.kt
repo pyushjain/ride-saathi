@@ -21,14 +21,19 @@ import java.util.concurrent.Executors
 internal class VoiceSessionController(private val app: AppSession, val state: VoiceUiState) {
     private val main = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor()
+    private val pollWorker = Executors.newSingleThreadExecutor()
+    private var preparedLocation: android.location.Location? = null
+    private var preparingLocation = false
+    private var locationPrepared: ((Boolean) -> Unit)? = null
     private val cleanup = Executors.newSingleThreadExecutor()
     private val gps = PickupLocationLookup(app.activity)
-    private var epoch = 0L
+    @Volatile private var epoch = 0L
     private var id: String? = null
     private var transport: DailyVoiceTransport? = null
     private var events: VoiceEvents? = null
     private var poll: Runnable? = null
-    private var pollBusy = false
+    private val refresh = VoiceRefreshGate()
+    private val handoffLaunch = VoiceHandoffLaunch()
     private var failures = 0
     private var cursor = 0L
     private var latestResponseRevision = 0L
@@ -38,6 +43,8 @@ internal class VoiceSessionController(private val app: AppSession, val state: Vo
     private var invalidated = false
     private var refreshGeneration = -1L
     private var resumeStart = false
+    private var startupBegan = 0L
+    private var activeReported = false
     val active get() = state.sessionActive
 
     fun toggle() { if (active) end() else request() }
@@ -56,7 +63,19 @@ internal class VoiceSessionController(private val app: AppSession, val state: Vo
         }
     }
     fun onResume() {
-        if (resumeStart && app.foreground && !app.isDestroyed) { resumeStart = false; start() }
+        if (resumeStart && app.foreground && !app.isDestroyed) { resumeStart = false; start(); return }
+        if (!active && app.screen == AppScreen.Home && app.permissions.hasLocation() && !preparingLocation) {
+            preparingLocation = true
+            try {
+                gps.lookup({ fix ->
+                    preparingLocation = false; preparedLocation = fix
+                    val waiting = locationPrepared; locationPrepared = null; waiting?.invoke(true)
+                }, {
+                    preparingLocation = false
+                    val waiting = locationPrepared; locationPrepared = null; waiting?.invoke(false)
+                }, maxUpdateAgeMillis = 30_000)
+            } catch (_: Exception) { preparingLocation = false }
+        }
     }
     private fun current(value: Long) = value == epoch && active && !app.isDestroyed
     private fun start() {
@@ -68,15 +87,43 @@ internal class VoiceSessionController(private val app: AppSession, val state: Vo
         app.screen = AppScreen.Home
         epoch++
         val own = epoch
+        startupBegan = SystemClock.elapsedRealtime(); activeReported = false
         state.sessionActive = true; state.connecting = true; state.statusKey = "voiceLocating"
-        state.assistantText = ""; state.speechTranscript = ""; state.conversation = null
+        state.assistantText = ""; state.speechTranscript = ""; state.conversation = null; state.displayedConversation = null
         state.transcriptIsFinal = false; app.message = ""
         cursor = 0; latestResponseRevision = 0; latestUserSequence = 0; liveUserSequence = 0; assistantSequence = 0
         failures = 0; invalidated = false; refreshGeneration = -1; state.lastActionRevision = -1
-        location(own) { fix -> create(own, JSONObject().put("location", fix)) }
+        location(own, maxUpdateAgeMillis = 30_000) { fix ->
+            startupTiming("location_ready")
+            create(own, JSONObject().put("location", fix))
+        }
     }
-    private fun location(own: Long, done: (JSONObject) -> Unit) {
+    private fun startupTiming(stage: String) {
+        android.util.Log.i("RideVoice", "startup stage=$stage elapsed_ms=${SystemClock.elapsedRealtime() - startupBegan}")
+    }
+    private fun location(own: Long, maxUpdateAgeMillis: Long = 0, done: (JSONObject) -> Unit) {
         state.locationBusy = true
+        val cached = preparedLocation
+        if (maxUpdateAgeMillis > 0 && cached != null &&
+            reusableVoiceLocation(cached.hasAccuracy(), cached.accuracy,
+                (SystemClock.elapsedRealtimeNanos() - cached.elapsedRealtimeNanos) / 1_000_000,
+                cached.latitude, cached.longitude)) {
+            state.locationBusy = false
+            startupTiming("location_reused")
+            done(locationJson(cached))
+            return
+        }
+        if (maxUpdateAgeMillis > 0 && preparingLocation) {
+            // Continue the lookup already in flight; tapping the mic must not restart GPS.
+            locationPrepared = { success ->
+                if (current(own)) {
+                    if (success) location(own, maxUpdateAgeMillis, done)
+                    else { state.locationBusy = false; locationFailed() }
+                }
+            }
+            return
+        }
+        preparingLocation = false
         try {
             gps.lookup({ fix ->
                 if (!current(own)) return@lookup
@@ -84,11 +131,15 @@ internal class VoiceSessionController(private val app: AppSession, val state: Vo
                 val age = (SystemClock.elapsedRealtimeNanos() - fix.elapsedRealtimeNanos) / 1_000_000
                 if (!fix.hasAccuracy() || !fix.accuracy.isFinite() || fix.accuracy !in 0f..200f || age !in 0..120_000 ||
                     !fix.latitude.isFinite() || !fix.longitude.isFinite() || fix.latitude !in -90.0..90.0 || fix.longitude !in -180.0..180.0) {
-                    locationFailed(); return@lookup
+                    if (maxUpdateAgeMillis > 0) location(own, done = done) else locationFailed()
+                    return@lookup
                 }
                 done(JSONObject().put("latitude", fix.latitude).put("longitude", fix.longitude)
                     .put("accuracy_m", fix.accuracy.toDouble()).put("captured_at", Instant.ofEpochMilli(fix.time).toString()))
-            }, { if (current(own)) { state.locationBusy = false; locationFailed() } })
+            }, { if (current(own)) {
+                state.locationBusy = false
+                locationFailed()
+            } }, maxUpdateAgeMillis = maxUpdateAgeMillis)
         } catch (_: SecurityException) {
             state.locationBusy = false
             locationFailed()
@@ -97,6 +148,10 @@ internal class VoiceSessionController(private val app: AppSession, val state: Vo
             locationFailed()
         }
     }
+    private fun locationJson(fix: android.location.Location) = JSONObject()
+        .put("latitude", fix.latitude).put("longitude", fix.longitude)
+        .put("accuracy_m", fix.accuracy.toDouble()).put("captured_at", Instant.ofEpochMilli(fix.time).toString())
+
     private fun locationFailed() {
         if (id == null) end()
         app.message = app.word("voiceLocationFailed")
@@ -110,6 +165,7 @@ internal class VoiceSessionController(private val app: AppSession, val state: Vo
                 var response: JSONObject? = null
                 // Ambiguous admission must reuse the exact location and idempotency key.
                 for (attempt in 0..3) {
+                    if (own != epoch) throw java.util.concurrent.CancellationException()
                     try {
                         response = app.account.api.request("POST", "/v1/voice/sessions", body, key)
                         knownId = response.getString("id")
@@ -125,10 +181,12 @@ internal class VoiceSessionController(private val app: AppSession, val state: Vo
             main.post {
                 if (!current(own)) { knownId?.let(::endRemote); return@post }
                 result.onSuccess { credentials ->
+                    startupTiming("credentials_ready")
                     id = credentials.id; events = VoiceEvents(credentials.id)
                     try {
                         transport = DailyVoiceTransport(app.activity, { raw -> if (current(own)) event(raw) }, {
                             if (current(own)) {
+                                startupTiming("daily_joined")
                                 state.connecting = false; state.listening = true; state.bargeInAvailable = true
                                 state.statusKey = "voiceWaiting"; android.util.Log.i("RideVoice", "session_joined id=${credentials.id}"); schedulePoll(own, 0)
                             }
@@ -161,7 +219,8 @@ internal class VoiceSessionController(private val app: AppSession, val state: Vo
                 if (state.transcriptIsFinal) { invalidate(); state.statusKey = "voiceThinking" }
             }
             "turn.failed" -> { invalidated = false; state.speechTranscript = ""; state.transcriptIsFinal = true; app.message = app.word("speechFailed"); schedulePoll(epoch, 0) }
-            "agent.processing", "agent.superseded" -> { invalidate(); state.statusKey = "voiceThinking" }
+            "agent.processing" -> { invalidate(); state.statusKey = "voiceThinking" }
+            "agent.superseded" -> { invalidate(); state.statusKey = if (state.transcriptIsFinal) "voiceThinking" else "listening" }
             "agent.response", "location.required", "agent.error" -> schedulePoll(epoch, 0)
             "assistant.started" -> { assistantSequence = message.getLong("sequence"); state.speaking = true; state.statusKey = "voiceSpeaking" }
             "assistant.completed", "assistant.interrupted", "assistant.failed" -> {
@@ -170,37 +229,42 @@ internal class VoiceSessionController(private val app: AppSession, val state: Vo
             }
         }
     }
-    private fun invalidate() { invalidated = true; state.processing = true; state.conversation = null }
+    private fun invalidate() { invalidated = true; state.processing = true; state.conversation = null; state.assistantText = "" }
     // Three reads per cycle stay below the API user rate limit, leaving room for actions.
     private fun schedulePoll(own: Long, delay: Long = 2500) {
+        if (delay == 0L && refresh.requestWhileBusy()) return
         poll?.let(main::removeCallbacks)
         poll = Runnable { if (current(own)) sync(own) }.also { main.postDelayed(it, delay) }
     }
     private fun sync(own: Long) {
         val session = id ?: return
-        if (pollBusy) { schedulePoll(own); return }
-        pollBusy = true
+        if (!refresh.begin()) return
         val startCursor = cursor
-        worker.execute {
+        val startSequence = latestUserSequence
+        pollWorker.execute {
             val result = runCatching {
-                val status = app.account.api.request("GET", "/v1/voice/sessions/$session").getString("status")
-                if (status in setOf("ENDED", "FAILED", "EXPIRED", "STOPPING")) throw ApiFailure(410, "VOICE_SESSION_CLOSED")
-                val pages = mutableListOf<JSONObject>()
+                var pageCount = 0
                 var after = startCursor
                 do {
                     val page = app.account.api.request("GET", "/v1/voice/sessions/$session/conversation?after_revision=$after&limit=100")
-                    pages.add(page)
+                    pageCount++
+                    // Render committed results without waiting for transcript recovery.
+                    main.post { if (current(own)) applyConversation(page) }
                     after = if (page.isNull("next_after_revision")) -1 else page.getLong("next_after_revision")
-                } while (after >= 0 && pages.size < 10)
-                val turns = app.account.api.request("GET", "/v1/voice/sessions/$session/turns?after_sequence=$latestUserSequence&limit=100")
-                Triple(status, pages, turns)
+                } while (after >= 0 && pageCount < 10)
+                val status = app.account.api.request("GET", "/v1/voice/sessions/$session").getString("status")
+                if (status in setOf("ENDED", "FAILED", "EXPIRED", "STOPPING")) throw ApiFailure(410, "VOICE_SESSION_CLOSED")
+                val turns = app.account.api.request("GET", "/v1/voice/sessions/$session/turns?after_sequence=$startSequence&limit=100")
+                Pair(status, turns)
             }
             main.post {
                 if (!current(own)) return@post
-                pollBusy = false
-                result.onSuccess { (status, pages, turns) ->
+                val refreshPending = refresh.finish()
+                result.onSuccess { (status, turns) ->
                     failures = 0
-                    pages.forEach(::applyConversation)
+                    if (status == "ACTIVE" && !activeReported) {
+                        activeReported = true; startupTiming("active_observed")
+                    }
                     val rows = turns.getJSONArray("turns")
                     for (i in 0 until rows.length()) {
                         val row = rows.getJSONObject(i)
@@ -220,7 +284,7 @@ internal class VoiceSessionController(private val app: AppSession, val state: Vo
                         }
                     }
                     if (!state.speaking) state.statusKey = if (status != "ACTIVE") "voiceWaiting" else if (state.processing) "voiceThinking" else "listening"
-                    schedulePoll(own)
+                    schedulePoll(own, if (refreshPending) 0 else 2500)
                 }.onFailure { error ->
                     if (error is ApiFailure && error.status in setOf(401, 403, 404, 410)) fail("voiceDisconnected")
                     else if (++failures >= 4) fail("voiceDisconnected")
@@ -248,9 +312,16 @@ internal class VoiceSessionController(private val app: AppSession, val state: Vo
         invalidated = false
         state.lastActionRevision = snapshot.revision
         state.conversation = snapshot; state.processing = snapshot.processing
+        if (!snapshot.processing) {
+            state.displayedConversation = snapshot
+            app.screen = if (state.stage == VoiceBookingStage.Booking) AppScreen.Home else AppScreen.VoiceBooking
+        }
         if (snapshot.phase == "WAITING_FOR_LOCATION" && !snapshot.processing && refreshGeneration != snapshot.generation) {
             refreshGeneration = snapshot.generation; refreshLocation()
         }
+        // HANDOFF_READY is committed only after destination confirmation (and fresh pickup).
+        // Reuse the authenticated recheck and app/web fallback, without a second confirmation.
+        if (app.foreground && !state.actionBusy && handoffLaunch.claim(snapshot)) openUber()
     }
     fun action(action: String, ref: String? = null) {
         val session = id ?: return
@@ -329,17 +400,20 @@ internal class VoiceSessionController(private val app: AppSession, val state: Vo
     }
     fun end() {
         epoch++; resumeStart = false
-        poll?.let(main::removeCallbacks); poll = null; pollBusy = false
-        gps.cancel(); transport?.close(); transport = null
+        poll?.let(main::removeCallbacks); poll = null; refresh.reset(); handoffLaunch.reset()
+        gps.cancel(); preparingLocation = false; locationPrepared = null; transport?.close(); transport = null
         id?.let { android.util.Log.i("RideVoice", "session_closed id=$it"); endRemote(it) }; id = null; events = null
         state.sessionActive = false; state.connecting = false; state.listening = false; state.speaking = false
-        state.processing = false; state.actionBusy = false; state.locationBusy = false; state.conversation = null
+        state.processing = false; state.actionBusy = false; state.locationBusy = false; state.conversation = null; state.displayedConversation = null
         state.statusKey = "tapSpeak"
+        state.assistantText = ""; state.speechTranscript = ""
+        if (app.screen == AppScreen.VoiceBooking) app.screen = AppScreen.Home
     }
     fun close() {
         end()
         // Let any admitted-but-cancelled creation finish and enqueue its cleanup before shutdown.
         worker.execute { main.post { cleanup.shutdown() } }
         worker.shutdown()
+        pollWorker.shutdownNow()
     }
 }

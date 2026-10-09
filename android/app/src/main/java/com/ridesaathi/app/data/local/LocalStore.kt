@@ -82,7 +82,8 @@ class LocalStore(context: Context) {
                 language = data.optString("language", "en"),
                 completed = data.optBoolean("completed"),
                 introSeen = data.optBoolean("introSeen"),
-                tutorialSeen = data.optBoolean("tutorialSeen")
+                tutorialSeen = data.optBoolean("tutorialSeen"),
+                photoUrl = data.optString("photoUrl").takeIf { it.isNotBlank() && it != "null" }
             )
         }
 
@@ -93,6 +94,7 @@ class LocalStore(context: Context) {
                 .put("completed", profile.completed)
                 .put("introSeen", profile.introSeen)
                 .put("tutorialSeen", profile.tutorialSeen)
+                .put("photoUrl", profile.photoUrl)
                 .toString()
     }
 }

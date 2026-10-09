@@ -43,6 +43,16 @@ fun RideIcon(
                 cap = StrokeCap.Round
             )
         when (kind) {
+            "settings" -> {
+                drawCircle(color, 7 * s, Offset(12 * s, 12 * s), style = stroke)
+                drawCircle(color, 3 * s, Offset(12 * s, 12 * s), style = stroke)
+                for (index in 0 until 8) {
+                    val angle = index * Math.PI / 4
+                    val x = kotlin.math.cos(angle).toFloat()
+                    val y = kotlin.math.sin(angle).toFloat()
+                    line(12 + 7 * x, 12 + 7 * y, 12 + 10 * x, 12 + 10 * y)
+                }
+            }
             "car" -> {
                 drawRoundRect(color, Offset(2*s,10*s),Size(20*s,9*s), androidx.compose.ui.geometry.CornerRadius(3*s))
                 val roof = Path().apply { moveTo(5*s,10*s); lineTo(8*s,4*s); lineTo(17*s,4*s); lineTo(20*s,10*s); close() }

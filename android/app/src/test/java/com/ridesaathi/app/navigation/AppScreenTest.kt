@@ -29,6 +29,18 @@ class AppScreenTest {
     }
 
     @Test
+    fun returningAuthenticatedAccountStartsOnBookingBeforeNetworkRefresh() {
+        assertEquals(AppScreen.Home, authenticatedInitialScreen(Profile(completed = true), signedIn = true))
+    }
+
+    @Test
+    fun cachedProfileDoesNotBypassMissingSessionOrIncompleteSetup() {
+        assertEquals(AppScreen.Onboarding, authenticatedInitialScreen(Profile(completed = true), signedIn = false))
+        assertEquals(AppScreen.Onboarding, authenticatedInitialScreen(Profile(), signedIn = true))
+        assertEquals(AppScreen.Onboarding, authenticatedInitialScreen(Profile(), signedIn = false))
+    }
+
+    @Test
     fun animationOrderPreservesTheExistingFlow() {
         val ordered = listOf(
             AppScreen.Onboarding,

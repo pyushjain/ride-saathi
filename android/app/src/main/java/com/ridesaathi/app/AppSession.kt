@@ -22,6 +22,7 @@ import com.ridesaathi.app.localization.Words
 import com.ridesaathi.app.localization.languageLocale
 import com.ridesaathi.app.navigation.AppScreen
 import com.ridesaathi.app.navigation.initialScreen
+import com.ridesaathi.app.navigation.authenticatedInitialScreen
 
 /** Activity-lifetime composition root. Recreation intentionally abandons unfinished rides. */
 internal class AppSession(val activity: ComponentActivity) : DefaultLifecycleObserver {
@@ -35,7 +36,10 @@ internal class AppSession(val activity: ComponentActivity) : DefaultLifecycleObs
     val account = AccountController(this)
     var profile by mutableStateOf(store.profile())
     var places by mutableStateOf(store.places())
-    var screen by mutableStateOf(if (AppDependencies.profileSyncEnabled) AppScreen.Onboarding else initialScreen(profile, places))
+    var screen by mutableStateOf(
+        if (AppDependencies.profileSyncEnabled) authenticatedInitialScreen(profile, account.signedIn)
+        else initialScreen(profile, places)
+    )
     var message by mutableStateOf("")
     val mapEndpoint = store.mapEndpoint()
     var foreground = false
@@ -128,7 +132,7 @@ internal class AppSession(val activity: ComponentActivity) : DefaultLifecycleObs
     }
 
     fun navigateBack() {
-        if (account.busy) return
+        if (account.busy && !account.restoringSession) return
         shared.cancelSharedLocation()
         when (screen) {
             AppScreen.Onboarding -> onboarding.back()
@@ -144,6 +148,7 @@ internal class AppSession(val activity: ComponentActivity) : DefaultLifecycleObs
                 } else screen = editor.returnScreen
             }
 
+            AppScreen.VoiceBooking -> voice.endSession()
             AppScreen.Settings -> screen = AppScreen.Home
             else -> Unit
         }

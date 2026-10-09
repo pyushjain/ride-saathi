@@ -108,6 +108,8 @@ create("qa") {
 }
 
 dependencies {
+  implementation("io.coil-kt.coil3:coil-compose:3.3.0")
+  implementation("io.coil-kt.coil3:coil-network-okhttp:3.3.0")
   implementation("co.daily:client:0.40.0")
   implementation("com.github.gkonovalov.android-vad:webrtc:2.0.10")
   screenshotTestImplementation("com.android.tools.screenshot:screenshot-validation-api:0.0.1-alpha13")

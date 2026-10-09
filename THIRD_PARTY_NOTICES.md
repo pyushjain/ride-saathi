@@ -27,7 +27,7 @@ builds. Upstream packages retain their own copyright notices and license files.
 ## Android And JVM Dependencies
 
 The Android app uses Android Gradle Plugin, Gradle Wrapper, Kotlin, Jetpack
-Compose, AndroidX, Google Play services, Firebase, JUnit, and JSON.org
+Compose, AndroidX, Google Play services, Firebase, Coil, OkHttp, JUnit, and JSON.org
 libraries. These components are distributed under their respective upstream
 licenses, primarily Apache License 2.0, Eclipse Public License 1.0 for JUnit 4,
 and the JSON License for JSON.org.

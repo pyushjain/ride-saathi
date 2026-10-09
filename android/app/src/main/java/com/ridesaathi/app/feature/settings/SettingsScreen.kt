@@ -3,6 +3,8 @@ package com.ridesaathi.app.feature.settings
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -29,7 +31,8 @@ internal fun SettingsScreen(
     onAdd: () -> Unit,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
-    syncStatusKey: String? = null
+    syncStatusKey: String? = null,
+    photoUrl: String? = null
 ) {
     var query by remember { mutableStateOf("") }
     var preferences by remember { mutableStateOf(false) }
@@ -64,7 +67,8 @@ internal fun SettingsScreen(
     }
     if (preferences) AlertDialog(onDismissRequest = { preferences = false },
         title = { Text(word("settings")) },
-        text = { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            ProfilePhoto(photoUrl, word("googleProfilePhoto"), Modifier.align(Alignment.CenterHorizontally))
             LanguagePicker(language, word, onLanguageChange)
             syncStatusKey?.let { Text(word(it), style = MaterialTheme.typography.bodyMedium) }
             RideSecondaryButton(word("watchTutorial"), onClick = { preferences = false; onTutorial() }, icon = "mic")
@@ -84,6 +88,7 @@ internal fun AppSession.SettingsRoute(modifier: Modifier = Modifier) {
         { editor.openEditor(null, false) },
         { screen = AppScreen.Home },
         modifier,
-        syncStatus.textKey
+        syncStatus.textKey,
+        photoUrl = profile.photoUrl
     )
 }

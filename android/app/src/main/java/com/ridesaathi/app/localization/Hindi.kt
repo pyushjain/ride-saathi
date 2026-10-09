@@ -1,6 +1,25 @@
 package com.ridesaathi.app.localization
 
 internal val hi = mapOf(
+    "bookingTitle" to "आप कहाँ\nजाना चाहेंगे?",
+    "bookingHint" to "बस टैप करें और अपनी मंज़िल बताएं।",
+    "bookingTapSpeak" to "बोलने के लिए टैप करें",
+    "googleProfilePhoto" to "प्रोफ़ाइल फ़ोटो",
+    "voiceBooking" to "आवाज़ से राइड",
+    "voiceDestinationTitle" to "आप कहाँ जाना चाहते हैं?",
+    "voiceDestinationHint" to "किसी जगह, स्टेशन या लैंडमार्क का नाम बताएं।",
+    "voiceChooseTitle" to "अपना गंतव्य चुनें",
+    "voiceChooseHint" to "नीचे जगह चुनें या उसका नंबर बोलें।",
+    "voiceConfirmTitle" to "क्या यही जगह है?",
+    "voiceConfirmHint" to "गंतव्य देखें, फिर Uber खोलने के लिए हाँ बोलें या पुष्टि करें।",
+    "voicePickupTitle" to "अपनी पिकअप लोकेशन अपडेट करें",
+    "voicePickupHint" to "गंतव्य तय है। आगे बढ़ने के लिए पिकअप लोकेशन अपडेट करें।",
+    "voiceReadyTitle" to "आगे बढ़ने के लिए तैयार",
+    "voiceFindingHint" to "आपका गंतव्य खोज रहे हैं…",
+    "voiceYouSaid" to "आपने कहा",
+    "voiceShowAddress" to "पूरा पता",
+    "voiceHideAddress" to "पता छिपाएं",
+
     "voiceLocating" to "आपकी पिकअप लोकेशन खोज रहे हैं…",
     "voiceConnecting" to "जोड़ रहे हैं…",
     "voiceWaiting" to "सहायक का इंतज़ार है…",

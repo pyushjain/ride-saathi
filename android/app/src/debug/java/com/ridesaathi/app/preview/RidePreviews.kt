@@ -38,7 +38,7 @@ private fun PreviewShell(scroll: Boolean = false, home: Boolean = false, intro: 
     RideTheme {
         Surface(color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxSize()) {
-                if (!intro) RideScreenHeader(modifier = if (language) Modifier.height(50.dp) else Modifier, onBack = if (home || language) null else ({}), backLabel = word("back"), brandAtStart = home, trailing = { if (home) FilledTonalIconButton(onClick = {}, colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = com.ridesaathi.app.core.ui.theme.RideColors.Mint)) { Text("P") } })
+                if (!intro && !home) RideScreenHeader(modifier = if (language) Modifier.height(50.dp) else Modifier, onBack = if (home || language) null else ({}), backLabel = word("back"), brandAtStart = home, trailing = { if (home) FilledTonalIconButton(onClick = {}, colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = com.ridesaathi.app.core.ui.theme.RideColors.Mint)) { Text("P") } })
                 Column(
                     Modifier.weight(1f)
                         .then(if (scroll) Modifier.verticalScroll(rememberScrollState()).padding(24.dp) else Modifier),
@@ -136,8 +136,8 @@ internal fun UberFinishPreview(language: String = "en", uberInstalled: Boolean =
 @Preview(name = "Voice booking", widthDp = 390, heightDp = 780)
 @Preview(name = "Booking large text", widthDp = 320, heightDp = 640, fontScale = 1.6f)
 @Preview(name = "Booking landscape", widthDp = 800, heightDp = 360)
-@Composable internal fun HomePreview() = PreviewShell(home = true) {
-    HomeScreen(Profile(name = "Piyush"), previewPlaces, VoiceUiState(), word, {}, {}, greetingKey = "goodMorning")
+@Composable internal fun HomePreview(language: String = "en") = PreviewShell(home = true) {
+    HomeScreen(Profile(name = "Piyush"), previewPlaces, VoiceUiState(), { Words.get(language, it) }, {}, {})
 }
 
 @Preview(name = "Did you mean", widthDp = 390, heightDp = 780)

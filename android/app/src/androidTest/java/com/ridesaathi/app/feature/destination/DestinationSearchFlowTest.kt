@@ -132,7 +132,7 @@ class DestinationSearchFlowTest {
         say("no")
         waitText("1. ${candidates[0].address}")
         say("cancel")
-        waitText(Words.get("en", "rideTo"))
+        waitText(Words.get("en", "bookingTitle"))
     }
 
     @Test
@@ -302,7 +302,7 @@ class DestinationSearchFlowTest {
         assertEquals(1, calls.get())
 
         say("no")
-        waitText(Words.get("en", "rideTo"))
+        waitText(Words.get("en", "bookingTitle"))
         start()
         say("No, sorry, actually I want to go to Home or my doctor")
         waitText(Words.get("en", "ambiguous"))

@@ -1,6 +1,25 @@
 package com.ridesaathi.app.localization
 
 internal val en = mapOf(
+    "bookingTitle" to "Where would\nyou like to go?",
+    "bookingHint" to "Just tap and speak your destination.",
+    "bookingTapSpeak" to "Tap to speak",
+    "googleProfilePhoto" to "Profile photo",
+    "voiceBooking" to "Voice booking",
+    "voiceDestinationTitle" to "Where would you like to go?",
+    "voiceDestinationHint" to "Say a place, station, or landmark.",
+    "voiceChooseTitle" to "Choose your destination",
+    "voiceChooseHint" to "Tap a place below, or say its number.",
+    "voiceConfirmTitle" to "Is this the right place?",
+    "voiceConfirmHint" to "Check the destination, then say yes or tap confirm to open Uber.",
+    "voicePickupTitle" to "Update your pickup",
+    "voicePickupHint" to "Your destination is confirmed. Update your pickup location to continue.",
+    "voiceReadyTitle" to "Ready to continue",
+    "voiceFindingHint" to "Finding your destination…",
+    "voiceYouSaid" to "You said",
+    "voiceShowAddress" to "Full address",
+    "voiceHideAddress" to "Hide address",
+
     "voiceLocating" to "Finding your pickup location…",
     "voiceConnecting" to "Connecting…",
     "voiceWaiting" to "Waiting for your assistant…",
