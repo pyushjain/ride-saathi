@@ -5,7 +5,7 @@ build/
 android/app/build/
 
 # Android Studio / IntelliJ
-android/.idea/
+.idea/
 *.iml
 *.ipr
 *.iws
@@ -32,13 +32,23 @@ backend/.env.production
 __pycache__/
 *.pyc
 .pytest_cache/
+.ruff_cache/
+
+# Local credentials and development certificates
+.secrets/
+
+# Local Git worktrees
+.worktrees/
+
+# Generated voice samples
+/voice-samples/
 
 # OS-generated files
 .DS_Store
 Thumbs.db
 
 # Key Tools Generated files
-*.jks 
+*.jks
 
 # Android APK's and other packages
 *.apk
