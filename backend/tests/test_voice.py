@@ -117,7 +117,8 @@ def test_create_pending_replay_and_ownership(voice, factory):
         == 404
     )
     end = client.post(f"/v1/voice/sessions/{session_id}/end", json={}, headers=auth())
-    assert end.status_code == 202
+    assert end.status_code == 200
+    assert end.json()["status"] == "ENDED"
     validate_payload("SessionStatus", end.json())
     assert client.post("/v1/voice/sessions", json=payload, headers=headers).status_code == 409
     jobs.update(factory, *claim, jobs.cleaned)
@@ -232,7 +233,7 @@ def test_replay_does_not_recheck_freshness_or_change_language(voice, factory, mo
     assert replay.expires_at == original.expires_at
 
 
-def test_lifecycle_and_reconnection(voice, factory):
+def test_leave_ends_immediately_and_allows_new_session(voice, factory):
     row = admitted(factory)
     claim = jobs.claim(factory)
     jobs.update(factory, *claim, jobs.provisioned("https://fixture.daily.co/room"))
@@ -241,17 +242,19 @@ def test_lifecycle_and_reconnection(voice, factory):
     active = jobs.update(factory, *claim, jobs.bot_event("ready"))
     assert active.status == "ACTIVE"
     assert active.started_at is not None
-    jobs.update(factory, *claim, jobs.bot_event("user_left"))
-    resumed = jobs.update(factory, *claim, jobs.bot_event("user_joined"))
-    assert resumed.started_at == active.started_at
-    assert resumed.disconnected_at is None
-    with factory.begin() as db:
-        stored = db.get(VoiceSessionRow, row.id)
-        stored.user_present = False
-        stored.disconnected_at = now() - timedelta(seconds=31)
-    stopped = jobs.update(factory, *claim)
-    assert stopped.status == "STOPPING" and stopped.end_reason == "USER_DISCONNECTED"
-    assert jobs.update(factory, *claim, jobs.bot_event("ready")).status == "STOPPING"
+    stopped = jobs.update(factory, *claim, jobs.bot_event("user_left"))
+    assert stopped.status == "ENDED" and stopped.end_reason == "USER_DISCONNECTED"
+    assert stopped.ended_at is not None
+    assert not stopped.user_present
+    for kind in ("user_joined", "ready", "failed"):
+        late = jobs.update(factory, *claim, jobs.bot_event(kind))
+        assert late.status == "ENDED"
+        assert late.ended_at == stopped.ended_at
+        assert not late.user_present
+    replacement = admitted(factory)
+    assert replacement.id != row.id
+    with factory() as db:
+        assert not db.get(VoiceJobRow, row.id).done
 
 
 def test_lease_fences_stale_worker_and_never_relaunches(voice, factory):
@@ -373,7 +376,7 @@ def test_provider_retries_are_bounded(voice, factory):
     assert len(daily.rooms) == 3
 
 
-def test_cleanup_failure_holds_slot_and_retry_finishes(voice, factory):
+def test_cleanup_failure_releases_slot_and_retry_finishes(voice, factory):
     _, daily = voice
     row = admitted(factory)
     daily.fail_cleanup = True
@@ -382,17 +385,16 @@ def test_cleanup_failure_holds_slot_and_retry_finishes(voice, factory):
     worker = Worker(factory, daily, Settings(), FakeBot)
     asyncio.run(worker.run_job(*jobs.claim(factory)))
     with factory() as db:
-        assert db.get(VoiceSessionRow, row.id).status == "STOPPING"
-    from app.core.errors import ApiError
-
-    with pytest.raises(ApiError) as caught:
-        admitted(factory)
-    assert caught.value.code == "VOICE_SESSION_ALREADY_ACTIVE"
+        assert db.get(VoiceSessionRow, row.id).status == "ENDED"
+        assert not db.get(VoiceJobRow, row.id).done
+    replacement = admitted(factory)
+    assert replacement.id != row.id
     daily.fail_cleanup = False
     with factory.begin() as db:
-        db.get(VoiceJobRow, row.id).available_at = now()
+        db.get(VoiceJobRow, row.id).available_at = now() - timedelta(seconds=1)
     asyncio.run(worker.run_job(*jobs.claim(factory)))
     with factory() as db:
+        assert db.get(VoiceSessionRow, replacement.id).status == "CREATED"
         assert db.get(VoiceSessionRow, row.id).status == "ENDED"
         assert db.get(VoiceJobRow, row.id).done
 
@@ -424,3 +426,39 @@ def test_failed_heartbeat_stops_child_and_fences_recovery(voice, factory, monkey
         db.get(VoiceJobRow, row.id).lease_until = now() - timedelta(seconds=1)
     recovered = jobs.claim(factory)
     assert original_update(factory, *recovered).end_reason == "WORKER_LOST"
+
+
+@pytest.mark.parametrize("status", ["STARTING", "READY", "ACTIVE"])
+def test_leave_closes_without_grace_period_and_ignores_late_callbacks(status):
+    stamp = now()
+    row = VoiceSessionRow(
+        status=status, created_at=stamp, updated_at=stamp,
+        expires_at=stamp + timedelta(minutes=10),
+        bot_ready_at=stamp if status != "STARTING" else None,
+        user_present=True,
+    )
+    job = VoiceJobRow(done=False)
+    jobs.bot_event("user_left")(row, job)
+    assert row.status == "ENDED"
+    assert row.end_reason == "USER_DISCONNECTED"
+    assert row.ended_at is not None
+    assert not row.user_present
+    assert not job.done
+    ended_at = row.ended_at
+    for kind in ("ready", "user_joined", "failed", "user_left"):
+        jobs.bot_event(kind)(row, job)
+        assert row.status == "ENDED"
+        assert row.ended_at == ended_at
+        assert not row.user_present
+
+
+def test_sweep_closes_preexisting_disconnected_session_without_waiting():
+    stamp = now()
+    row = VoiceSessionRow(
+        status="ACTIVE", created_at=stamp, updated_at=stamp,
+        expires_at=stamp + timedelta(minutes=10),
+        disconnected_at=stamp, user_present=False,
+    )
+    jobs.enforce_deadlines(row, stamp)
+    assert row.status == "ENDED"
+    assert row.end_reason == "USER_DISCONNECTED"

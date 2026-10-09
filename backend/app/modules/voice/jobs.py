@@ -7,7 +7,7 @@ from sqlalchemy import or_, select
 
 from app.db.base import now
 from app.db.models.voice_session import TERMINAL, VoiceJobRow, VoiceSessionRow
-from app.modules.voice.service import request_stop
+from app.modules.voice.service import finish, request_stop
 
 LEASE_SECONDS = 20
 
@@ -95,20 +95,9 @@ def enforce_deadlines(row, stamp):
         request_stop(row, "STARTUP_TIMEOUT")
     elif row.status == "READY" and stamp >= row.bot_ready_at + timedelta(seconds=60):
         request_stop(row, "USER_NO_SHOW", "ENDED")
-    elif (
-        row.status == "ACTIVE"
-        and row.disconnected_at
-        and stamp >= row.disconnected_at + timedelta(seconds=30)
-    ):
+    elif row.status == "ACTIVE" and row.disconnected_at:
         request_stop(row, "USER_DISCONNECTED", "ENDED")
-
-
-def finish(row, terminal=None):
-    if row.status not in TERMINAL:
-        row.status = terminal or row.terminal_status or "ENDED"
-        row.ended_at = now()
-        row.updated_at = row.ended_at
-        row.user_present = False
+        finish(row)
 
 
 def provisioned(url):
@@ -143,6 +132,8 @@ def bot_event(kind):
         elif kind == "user_left":
             row.user_present = False
             row.disconnected_at = row.disconnected_at or stamp
+            request_stop(row, "USER_DISCONNECTED", "ENDED")
+            finish(row)
         elif kind == "failed":
             request_stop(row, "BOT_FAILED")
         # Join callbacks can arrive in either order; ACTIVE requires both bot and user.

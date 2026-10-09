@@ -81,7 +81,7 @@ while a live session exists returns `409 VOICE_SESSION_ALREADY_ACTIVE`.
 `GET /v1/voice/sessions/{id}` returns status, language, timestamps, and a safe
 `end_reason`, excluding tokens and location. Poll at roughly one-second intervals
 while starting; back off on rate limits. `POST /v1/voice/sessions/{id}/end` with `{}`
-returns `202` while shutdown is pending, or `200` if already terminal. Both enforce
+closes the session immediately and returns `200`, including repeated requests. Both enforce
 ownership and conceal another user's resource with `404`.
 
 The existing error envelope and `Cache-Control: no-store` apply. Voice adds
@@ -92,7 +92,8 @@ The existing error envelope and `Cache-Control: no-store` apply. Voice adds
 
 ## Lifecycle and recovery
 
-Normal lifecycle: `CREATED → STARTING → READY → ACTIVE → STOPPING → ENDED`.
+Normal user-exit lifecycle: `CREATED → STARTING → READY → ACTIVE → ENDED`.
+Other shutdown paths may pass through `STOPPING` while cleanup is pending.
 Failures end as `FAILED`; the hard duration limit ends as `EXPIRED` unless a
 previously requested shutdown already established another terminal reason.
 
@@ -101,8 +102,10 @@ previously requested shutdown already established another terminal reason.
   participants at expiry even if our API/worker is unavailable.
 - Sixty seconds from admission for bot readiness, then sixty seconds for the
   first user join. A queued session also observes the startup deadline.
-- Thirty seconds to reconnect after leaving. `started_at` records first mutual
-  presence and never changes on reconnect. `ended_at` records termination.
+- A user leave event ends the session immediately, with no reconnect grace period.
+  Explicit app exits also end it immediately through the end endpoint. A killed app
+  or lost network is handled when Daily reports the disconnect. `started_at` records
+  first mutual presence; `ended_at` records termination.
 - Child startup is marked durably before spawn. A lost worker after that point
   fails the session rather than starting a duplicate bot. Before spawn, transient
   provisioning/token failures retry up to three claims.
@@ -111,8 +114,10 @@ previously requested shutdown already established another terminal reason.
 - Shutdown stops the child, expires the room to close admission, checks Daily
   presence, bans/ejects remaining participants, and then deletes the room. Empty
   rooms skip ejection. A participant leaving between the presence check and eject
-  can still produce a harmless 404. Failed cleanup stays durable and retries with capped backoff. The live
-  user slot remains reserved through cleanup or until Daily's hard expiry.
+  can still produce a harmless 404. Failed cleanup stays durable and retries with capped backoff. User-ended and disconnected
+  sessions release the user slot immediately, so a fresh session can start while
+  the old room cleanup retries. Other shutdowns reserve the slot until cleanup
+  or Daily's hard expiry.
 - A deterministic room name allows lookup after an ambiguous create timeout.
   A recovered room must match the expected name, privacy, URL, and expiry.
 

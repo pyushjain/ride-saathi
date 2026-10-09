@@ -100,6 +100,7 @@ def get_owned(db, uid, session_id, *, end=False):
             raise ApiError(404, "VOICE_SESSION_NOT_FOUND", "Voice session not found.")
         if end:
             request_stop(row, "USER_ENDED", "ENDED")
+            finish(row)
         return row
 
 
@@ -110,3 +111,12 @@ def request_stop(row, reason, terminal="FAILED"):
         row.terminal_status = terminal
         row.end_reason = reason
         row.updated_at = now()
+
+
+def finish(row, terminal=None):
+    # Session admission is independent of the durable provider-cleanup job.
+    if row.status not in TERMINAL:
+        row.status = terminal or row.terminal_status or "ENDED"
+        row.ended_at = now()
+        row.updated_at = row.ended_at
+        row.user_present = False

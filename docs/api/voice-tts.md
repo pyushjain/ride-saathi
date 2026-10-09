@@ -25,28 +25,17 @@ PostgreSQL transactions and fixed UTC-minute windows; cancelled admissions still
 count. A rate-limit/DB-admission failure preserves text and skips speech. There is
 no automatic synthesis retry, provider fallback, greeting or reconnect replay.
 
-Expression is selected from validated response codes, never arbitrary LLM SSML.
-Neerja and Swara use restrained cheerful delivery (style degree 0.35) for normal
-conversation and empathetic delivery (0.55) for unavailable/no-place/repeat replies.
-Regular speech is 2% slower; clarification/error speech is 5% slower. Pitch is
-unchanged. Shruti and other voices without known style support receive rate-only
-prosody, never unsupported style tags.
+All configured voices use their default Azure delivery. Requests contain only the
+selected voice and XML-escaped reply text: no emotion styles, style degrees,
+speed/pitch overrides, pronunciation substitutions, or inserted pauses. Persisted
+turn metadata records no style and a rate adjustment of zero.
 
-Replies use brief, conversational language in English, Hindi, and Telugu. They
-continue to ask for destination confirmation and make clear that booking finishes
-in Uber. A reviewed, speech-only alias table renders common Hyderabad names,
-Ride Saathi, and Uber in native Hindi/Telugu script, without modifying displayed
-place names or provider data. Choices have short 180 ms pauses. Unknown names
-remain untouched; aliases are escaped as XML and cannot inject markup.
+Replies use conversational language in English, Hindi, and Telugu. Pronunciation
+and pauses are handled by the selected voice using the original reply text.
 
-Android onboarding/manual prompts use the device engine at normal speed and pitch
-(previously 1.22x speed). These prompts are separate from the Azure conversation
-voice and will still vary with the phone's installed TTS engine.
-
-Voice style support was checked against the configured Azure resource and
-[Microsoft's voice catalog](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/language-support?tabs=tts).
-Pronunciation aliases use the documented
-[SSML sub element](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/speech-synthesis-markup-pronunciation).
+Android onboarding/manual prompts use the device engine at normal speed and pitch.
+These prompts are separate from the Azure conversation voice and will still vary
+with the phone's installed TTS engine.
 
 ## Output and interruption
 

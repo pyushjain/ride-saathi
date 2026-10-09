@@ -24,14 +24,17 @@ def voice(client, factory):
     return agent_voice.__wrapped__(client, factory)
 
 
-def test_ssml_is_escaped_and_styles_are_voice_specific():
+def test_ssml_is_escaped_and_uses_default_delivery():
     config = TTSConfig('key', 'region')
     config.validate()
     value = ssml(config, '<voice> & hospital', 'en', 'HANDOFF_READY')
-    assert '&lt;voice&gt; &amp; hospital' in value and 'cheerful' in value
-    assert 'express-as' not in ssml(config, 'test', 'te', 'PROVIDER_UNAVAILABLE')
-    assert 'rate="-5%"' in ssml(config, 'test', 'te', 'PROVIDER_UNAVAILABLE')
-    assert 'styledegree="0.35"' in ssml(config, 'confirm', 'hi', 'CONFIRM_PLACE')
+    assert '&lt;voice&gt; &amp; hospital' in value
+    for language in ('en', 'hi', 'te'):
+        for code in ('HANDOFF_READY', 'CONFIRM_PLACE', 'PROVIDER_UNAVAILABLE', 'NO_PLACES', 'PLEASE_REPEAT'):
+            value = ssml(config, 'test', language, code)
+            assert 'express-as' not in value
+            assert 'prosody' not in value
+            assert config.expression(language, code) == (None, 0)
 
 
 def test_assistant_persistence_and_limits(voice, factory):
