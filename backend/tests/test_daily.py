@@ -23,8 +23,6 @@ def test_private_room_and_ambiguous_creation_recovery():
 
     def handler(request):
         requests.append(request)
-        if len(requests) == 1:
-            return httpx.Response(404)
         if request.method == "POST":
             payload = json.loads(request.content)
             assert payload["privacy"] == "private"
@@ -46,7 +44,7 @@ def test_private_room_and_ambiguous_creation_recovery():
         run(handler, lambda daily: daily.ensure_room("test", expiry))
         == "https://example.daily.co/test"
     )
-    assert [request.method for request in requests] == ["GET", "POST", "GET"]
+    assert [request.method for request in requests] == ["POST", "GET"]
 
 
 def test_non_owner_room_scoped_token():
@@ -63,6 +61,15 @@ def test_non_owner_room_scoped_token():
         return httpx.Response(200, json={"token": "user-token"})
 
     assert run(handler, lambda daily: daily.token("test", expiry, "user-test")) == "user-token"
+
+
+def test_new_room_requires_only_create_request():
+    expiry = now() + timedelta(minutes=10)
+    def handler(request):
+        assert request.method == 'POST' and request.url.path == '/v1/rooms'
+        return httpx.Response(200, json={'name': 'test', 'privacy': 'private',
+            'url': 'https://example.daily.co/test', 'config': {'exp': int(expiry.timestamp())}})
+    assert run(handler, lambda daily: daily.ensure_room('test', expiry)) == 'https://example.daily.co/test'
 
 
 @pytest.mark.parametrize("status,retryable", [(401, False), (403, False), (429, True), (500, True)])

@@ -292,6 +292,49 @@ def test_place_adapters_resolve_coordinates_and_keep_provider_identity():
     asyncio.run(run())
 
 
+def test_empty_text_search_recovers_named_destinations_from_autocomplete():
+    from app.modules.agent.places import AgentPlaces
+    class Provider:
+        async def text_search(self, *args):
+            return {'predictions': [], 'status': 'zero_results'}
+        async def destination_autocomplete(self, query, language, bias):
+            assert query == 'Hyderabad'
+            assert bias == (17.4, 78.4)
+            return {'predictions': [
+                {'place_id': 'airport', 'description': 'Airport, Hyderabad',
+                 'structured_formatting': {'main_text': 'Rajiv Gandhi International Airport'},
+                 'geometry': {'location': {'lat': 17.2, 'lng': 78.4}}},
+                {'place_id': 'city', 'description': 'Hyderabad, Telangana, India',
+                 'structured_formatting': {'main_text': 'Hyderabad'},
+                 'geometry': {'location': {'lat': 17.4, 'lng': 78.4}}},
+                {'place_id': 'invalid'},
+            ]}
+    rows = asyncio.run(AgentPlaces(Provider()).search(
+        'Hyderabad', {'latitude': 17.4, 'longitude': 78.4}, 'en'))
+    assert len(rows) == 2
+    assert rows[0].name == 'Hyderabad'
+    assert rows[0].formatted_address == 'Hyderabad, Telangana, India'
+    assert not rows[0].resolved
+
+
+@pytest.mark.parametrize('has_memories', [False, True])
+def test_embeddings_only_requested_when_memories_exist(monkeypatch, has_memories):
+    data = {'text': 'mujhe Hyderabad jaana hai', '_has_semantic_memories': has_memories,
+            'memories': [], 'known_places': [], 'recent_inputs': [], 'recent_responses': []}
+    monkeypatch.setattr(context, 'load', lambda *args: data)
+    monkeypatch.setattr(context, 'semantic', lambda *args: [])
+    class Embeddings:
+        name = 'test'
+        calls = 0
+        async def embed(self, text):
+            self.calls += 1
+            return [1.0]
+    embeddings = Embeddings()
+    result = asyncio.run(context.build(None, None, {'kind': 'SPEECH', 'user_id': uuid4()}, embeddings))
+    assert embeddings.calls == int(has_memories)
+    assert '_has_semantic_memories' not in result
+
+
 def test_model_cannot_confirm_even_a_known_destination():
     class Chat:
         async def complete(self, *args):

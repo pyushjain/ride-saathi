@@ -56,9 +56,13 @@ class TTSOutputBridge:
             return
         self.pending = (turn, ready)
         try:
+            submitted = monotonic()
             await self.source.push_frame(TTSAudioRawFrame(pcm, 24000, 1))
             await ready
-            self.next_send = monotonic() + len(pcm) / 48000
+            # Daily's write callback already waits for the audio duration.
+            # Only wait for time not spent writing; adding a full duration after
+            # acknowledgement inserts silence between every 20ms audio frame.
+            self.next_send = submitted + len(pcm) / 48000
         finally:
             if self.pending and self.pending[1] is ready:
                 self.pending = None

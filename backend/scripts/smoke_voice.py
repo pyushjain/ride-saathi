@@ -76,7 +76,9 @@ async def main():
                 while True:
                     await asyncio.sleep(5)
                     for participant in participants:
-                        await participant.send({"command": "ping"})
+                        # Initial participant events can precede remote audio
+                        # subscription. Retry the tone after both joins settle.
+                        await participant.send({"command": "smoke_tone"})
 
             heartbeat = asyncio.create_task(ping())
             await asyncio.wait_for(asyncio.gather(*(observe(bot) for bot in participants)), 45)

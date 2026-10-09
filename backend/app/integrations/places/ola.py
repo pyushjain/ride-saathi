@@ -60,6 +60,14 @@ class OlaProvider(HTTPProvider):
                     'radius': 50000, 'api_key': self.key},
             headers={'X-Request-Id': str(uuid4())})
 
+    async def destination_autocomplete(self, query, language, bias):
+        # Voice destinations can be in another city. Bias by pickup without
+        # imposing the strict local bounds used by the manual nearby search.
+        return await self.request('GET', 'https://api.olamaps.io/places/v1/autocomplete',
+            params={'input': query, 'language': language, 'location': f'{bias[0]},{bias[1]}',
+                    'api_key': self.key},
+            headers={'X-Request-Id': str(uuid4())})
+
     async def details(self, place_id, language):
         return await self.request('GET', 'https://api.olamaps.io/places/v1/details',
             params={'place_id': place_id, 'language': language, 'api_key': self.key},

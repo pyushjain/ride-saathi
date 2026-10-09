@@ -75,34 +75,34 @@ class DailyClient:
         return url
 
     async def ensure_room(self, name, expires_at):
-        room = await self.request("GET", "/rooms/" + name, missing_ok=True)
-        if room is None:
-            try:
-                room = await self.request(
-                    "POST",
-                    "/rooms",
-                    {
-                        "name": name,
-                        "privacy": "private",
-                        "properties": {
-                            "exp": int(expires_at.timestamp()),
-                            "eject_at_room_exp": True,
-                            "max_participants": 2,
-                            "enforce_unique_user_ids": True,
-                            "enable_knocking": False,
-                            "enable_screenshare": False,
-                            "start_video_off": True,
-                            "enable_chat": False,
-                            "enable_recording": False,
-                            "permissions": {"canSend": ["audio"], "canAdmin": False},
-                        },
+        # Session room names are unique. Create first; recover only on a lost
+        # response or collision, avoiding a REST round trip on every mic tap.
+        try:
+            room = await self.request(
+                "POST",
+                "/rooms",
+                {
+                    "name": name,
+                    "privacy": "private",
+                    "properties": {
+                        "exp": int(expires_at.timestamp()),
+                        "eject_at_room_exp": True,
+                        "max_participants": 2,
+                        "enforce_unique_user_ids": True,
+                        "enable_knocking": False,
+                        "enable_screenshare": False,
+                        "start_video_off": True,
+                        "enable_chat": False,
+                        "enable_recording": False,
+                        "permissions": {"canSend": ["audio"], "canAdmin": False},
                     },
-                )
-            except DailyError as error:
-                # Creation may have succeeded even if its response was lost.
-                room = await self.request("GET", "/rooms/" + name, missing_ok=True)
-                if room is None:
-                    raise error
+                },
+            )
+        except DailyError as error:
+            # Creation may have succeeded even if its response was lost.
+            room = await self.request("GET", "/rooms/" + name, missing_ok=True)
+            if room is None:
+                raise error
         return self.room_url(room, name, expires_at)
 
     async def token(self, name, expires_at, identity):

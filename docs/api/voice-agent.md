@@ -78,6 +78,12 @@ Oversized essential context fails safely; the current request is never silently
 truncated. Memories and place text are untrusted data. Refusals, malformed output,
 unknown references, and unsupported tools produce localized safe responses.
 
+Named destinations that return no text-search results are retried through Ola
+autocomplete with a pickup bias, without strict local bounds. Autocomplete descriptions
+and structured names are normalized into candidates; exact names rank ahead of
+incidental name matches. Details resolution and explicit confirmation still apply.
+Sessions without embedded memories skip the optional embedding request.
+
 ## Persistence and interfaces
 
 Agent inputs, state, responses and handoffs are separate from audio `voice_turns`.

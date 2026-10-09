@@ -40,6 +40,7 @@ def load(factory, session_id, item):
         context = {'language': item['language'], 'text': text, 'action': item['payload'] if item['kind'] == 'ACTION' else None,
             'location': state.location, 'state': {'phase': state.phase, 'selected': state.selected, 'candidates': state.candidates},
             'known_places': known, 'memories': [],
+            '_has_semantic_memories': any(m.embedding is not None for m in memories),
             'recent_inputs': [p.payload.get('text', '') for p in reversed(inputs) if p.payload.get('text')],
             'recent_responses': [{'text': r.result['text'],
                 'speech_state': playback[r.id].state if r.id in playback else 'UNKNOWN',
@@ -78,7 +79,8 @@ def compact(context):
 
 async def build(factory, session_id, item, embeddings):
     context = await asyncio.to_thread(load, factory, session_id, item)
-    if item['kind'] == 'SPEECH' and context['text']:
+    has_memories = context.pop('_has_semantic_memories', False)
+    if item['kind'] == 'SPEECH' and context['text'] and has_memories:
         try:
             async with asyncio.timeout(2):
                 vector = await embeddings.embed(context['text'])

@@ -5,6 +5,33 @@ from types import SimpleNamespace
 import pytest
 
 
+@pytest.mark.parametrize('write_duration', [0, 0.02])
+def test_output_pacing_accounts_for_time_spent_in_transport(monkeypatch, write_duration):
+    pytest.importorskip('pipecat')
+    from app.voice_worker import tts_output
+
+    async def run():
+        clock = 0.0
+        sent_at = []
+        async def sleep(delay):
+            nonlocal clock
+            clock += delay
+        class Source:
+            async def push_frame(self, frame):
+                nonlocal clock
+                sent_at.append(clock)
+                clock += write_duration
+                bridge.pending[1].set_result(None)
+        monkeypatch.setattr(tts_output, 'monotonic', lambda: clock)
+        monkeypatch.setattr(tts_output.asyncio, 'sleep', sleep)
+        bridge = tts_output.TTSOutputBridge(Source())
+        turn = SimpleNamespace(pcm=bytearray())
+        for _ in range(10):
+            await bridge.output(turn, b'\x01\x00' * 480)
+        assert sent_at == pytest.approx([i * 0.02 for i in range(10)])
+    asyncio.run(run())
+
+
 @pytest.mark.parametrize("interrupt", [False, True])
 def test_real_pipecat_output_records_only_written_audio(interrupt):
     pytest.importorskip('pipecat')

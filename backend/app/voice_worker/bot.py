@@ -256,6 +256,8 @@ async def run_bot(payload, reader, emit):
                 command = json.loads(line)
                 if command.get("command") == "stop":
                     stopping.set()
+                elif command.get("command") == "smoke_tone" and smoke_mode and participants:
+                    await worker.queue_frame(OutputAudioRawFrame(tone(), 24000, 1))
                 elif command.get("command") == "agent_status" and runtime:
                     if tts and command['generation'] > tts.minimum_generation:
                         tts.interrupt('SUPERSEDED', generation=command['generation'])
