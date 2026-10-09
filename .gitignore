@@ -53,3 +53,11 @@ Thumbs.db
 # Android APK's and other packages
 *.apk
 *.aab
+
+# Website local configuration and generated output
+website/.env*
+!website/.env.example
+website/.vercel/
+website/node_modules/
+website/public/
+.vercel

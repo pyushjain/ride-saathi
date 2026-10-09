@@ -83,16 +83,14 @@ lives in `android/`.
 
 ## Website
 
-The site is a static showcase with no package install or build step. Open
-`website/index.html` directly, or serve the repository root locally:
+The public site collects early-access emails through a waitlist. It uses plain
+HTML, CSS, and JavaScript, a Vercel function that stores contacts in a Resend
+waitlist segment, and Vercel Web Analytics for visitor counts. Download links
+now lead to the waitlist.
 
-```sh
-python -m http.server 8080
-```
-
-Then visit `http://localhost:8080/website/`. The website is informational; the
-Android app remains the product experience and the backend remains a separate
-service.
+See [website setup and deployment](website/README.md) for local development,
+Resend environment variables, and Vercel configuration. Set the Vercel project
+root to `website/`. The Android app and backend remain separate services.
 
 ## Android Setup
 

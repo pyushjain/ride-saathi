@@ -1,0 +1,12 @@
+{
+  "name": "ride-saathi-website",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "24.x" },
+  "scripts": {
+    "build": "node build.js",
+    "test": "node --test test/*.test.js",
+    "predev:vercel": "npm run build",
+    "dev:vercel": "npx vercel dev"
+  }
+}
