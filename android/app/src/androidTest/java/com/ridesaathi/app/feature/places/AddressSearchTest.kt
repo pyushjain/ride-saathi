@@ -54,7 +54,7 @@ class AddressSearchTest {
         scenario.onActivity { activity ->
             activity.session.dependencies.destinationLocationLookup = lookup
         }
-        ui.onNodeWithText("Settings").performClick()
+        ui.onNodeWithContentDescription("Settings").performClick()
     }
 
     @After
@@ -77,11 +77,11 @@ class AddressSearchTest {
         }
     }
 
-    private fun addPlace() = ui.onNodeWithText("Add saved place").assertIsDisplayed().performClick()
-    private fun address() = ui.onNode(hasSetTextAction() and hasText("Address"))
+    private fun addPlace() = ui.onNodeWithText(Words.get("en", "addPlace")).performScrollTo().performClick()
+    private fun address() = ui.onNodeWithContentDescription(Words.get("en", "address"))
     private fun type(query: String) = address().performClick().performTextReplacement(query)
     private fun waitForText(text: String) {
-        ui.waitUntil(5_000) { ui.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+        ui.waitUntil(5_000) { ui.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() || ui.onAllNodesWithContentDescription(text).fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test
@@ -106,8 +106,8 @@ class AddressSearchTest {
         addPlace()
         type("Clinic")
         waitForText(local.address)
-        ui.onNodeWithText("Clinic, Hyderabad").assertDoesNotExist()
-        ui.onNodeWithText("Clinic, Delhi").assertDoesNotExist()
+        ui.onNodeWithContentDescription("Clinic, Hyderabad").assertDoesNotExist()
+        ui.onNodeWithContentDescription("Clinic, Delhi").assertDoesNotExist()
     }
 
     @Test
@@ -132,8 +132,8 @@ class AddressSearchTest {
             listOf(PlaceCandidate("$query result", 17.4, 78.5))
         }
         addPlace()
-        ui.onNodeWithText("Search address").assertIsDisplayed()
-        ui.onNode(hasSetTextAction() and hasText("Place name")).assertDoesNotExist()
+        ui.onNodeWithContentDescription("Search address").assertExists()
+        ui.onNodeWithContentDescription(Words.get("en", "placeName")).assertDoesNotExist()
         ui.onNodeWithText("Voice names (comma separated)").assertDoesNotExist()
         type("Hy")
         SystemClock.sleep(650)
@@ -146,10 +146,10 @@ class AddressSearchTest {
         ui.onNodeWithText("Save place").assertDoesNotExist()
         release.countDown()
         waitForText("Hyderabad result")
-        ui.onNodeWithText("Hyderabad result").assertIsDisplayed().performClick()
-        ui.onNodeWithText("Hyderabad result").assertIsDisplayed()
+        ui.onNodeWithContentDescription("Hyderabad result").assertIsDisplayed().performClick()
+        ui.onNodeWithContentDescription("Hyderabad result").assertIsDisplayed()
         ui.onNodeWithText("Save place").assertIsNotEnabled()
-        ui.onNode(hasSetTextAction() and hasText("Place name")).performTextInput("Clinic")
+        ui.onNodeWithContentDescription(Words.get("en", "placeName")).performTextInput("Clinic")
         ui.onNodeWithText("Save place").assertIsEnabled()
         SystemClock.sleep(650)
         assertEquals(1, queries.size)
@@ -165,7 +165,7 @@ class AddressSearchTest {
         assertTrue(queries.isEmpty())
         ui.onNodeWithText("Searching addresses…").assertDoesNotExist()
         type("Mumbai")
-        ui.onAllNodesWithText("Back")[0].performClick()
+        ui.onNodeWithContentDescription("Back").performClick()
         SystemClock.sleep(650)
         assertTrue(queries.isEmpty())
     }
@@ -183,7 +183,7 @@ class AddressSearchTest {
         waitForText(Words.get("en", "noResults"))
         assertEquals(listOf("New home"), queries.toList())
         ui.onNodeWithText("Searching addresses…").assertDoesNotExist()
-        ui.onNodeWithText("Back").performClick()
+        ui.onNodeWithContentDescription("Back").performClick()
         ui.onNodeWithText(home.address).assertIsDisplayed()
         ui.onNodeWithText("Save place").assertIsEnabled()
     }
@@ -222,14 +222,15 @@ class AddressSearchTest {
         addPlace()
         type("Clinic")
         waitForText("Clinic, Hyderabad")
-        ui.onNodeWithText("Clinic, Hyderabad").assertIsDisplayed().performClick()
+        ui.onNodeWithContentDescription("Clinic, Hyderabad").assertIsDisplayed().performClick()
         ui.onNodeWithText("Save place").assertIsDisplayed().assertIsNotEnabled()
-        ui.onNode(hasSetTextAction() and hasText("Place name")).performTextInput("Doctor")
+        ui.onNodeWithContentDescription(Words.get("en", "placeName")).performTextInput("Doctor")
         ui.onNodeWithText("Voice names (comma separated)").assertDoesNotExist()
         ui.onNodeWithText("Map data © OpenStreetMap").assertExists()
         ui.onNodeWithText("Save place").assertIsDisplayed().assertIsEnabled().performClick()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val saved = LocalStore(context).places().single { !it.isHome }
+        ui.waitUntil(8_000) { var busy = false; scenario.onActivity { busy = it.session.account.busy }; !busy }
+        val saved = LocalStore(context).apply { bindAccount("isolated-qa-user") }.places().single { !it.isHome }
         assertEquals("Doctor", saved.name)
         assertEquals("Clinic, Hyderabad", saved.address)
         assertTrue(saved.aliases.isEmpty())
@@ -242,13 +243,16 @@ class AddressSearchTest {
             id = "clinic", name = "Doctor", isHome = false,
             aliases = listOf("Hospital", "अस्पताल")
         )
-        LocalStore(context).savePlaces(listOf(home, clinic))
+        context.getSharedPreferences("ride_saathi", Context.MODE_PRIVATE).edit()
+            .putString("qa_server_places", LocalStore.serializePlaces(listOf(home, clinic))).commit()
+        LocalStore(context).apply { bindAccount("isolated-qa-user"); savePlaces(listOf(home, clinic)) }
         scenario.recreate()
-        ui.onNodeWithText("Settings").performClick()
+        ui.onNodeWithContentDescription("Settings").performClick()
         ui.onNodeWithText("Doctor").performScrollTo().performClick()
-        ui.onNode(hasSetTextAction() and hasText("Place name")).performTextReplacement("Clinic")
+        ui.onNodeWithContentDescription(Words.get("en", "placeName")).performTextReplacement("Clinic")
         ui.onNodeWithText("Save place").assertIsDisplayed().performClick()
-        val saved = LocalStore(context).places().single { it.id == clinic.id }
+        ui.waitUntil(8_000) { var busy = false; scenario.onActivity { busy = it.session.account.busy }; !busy }
+        val saved = LocalStore(context).apply { bindAccount("isolated-qa-user") }.places().single { it.id == clinic.id }
         assertEquals("Clinic", saved.name)
         assertEquals(clinic.aliases, saved.aliases)
     }
@@ -278,7 +282,7 @@ class AddressSearchTest {
         release.countDown()
         assertTrue(oldFinished.await(5, TimeUnit.SECONDS))
         ui.waitForIdle()
-        ui.onNodeWithText("New address result").assertExists()
-        ui.onNodeWithText("Old address result").assertDoesNotExist()
+        ui.onNodeWithContentDescription("New address result").assertExists()
+        ui.onNodeWithContentDescription("Old address result").assertDoesNotExist()
     }
 }

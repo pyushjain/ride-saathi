@@ -13,6 +13,7 @@ class PilotTestRunner : AndroidJUnitRunner() {
         requestedFontScale = arguments.getString("fontScale")?.toFloatOrNull()?.also {
             require(it in 1f..2f)
         }
+        QaAccounts.install()
         super.onCreate(arguments)
     }
 

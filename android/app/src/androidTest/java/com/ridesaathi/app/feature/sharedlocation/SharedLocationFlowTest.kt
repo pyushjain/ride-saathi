@@ -113,7 +113,7 @@ class SharedLocationFlowTest {
         ui.onAllNodesWithText("Charminar monument address")[0].performClick()
         ui.onNodeWithText(Words.get("en", "confirm")).assertExists()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        assertEquals(listOf(home), LocalStore(context).places())
+        assertEquals(listOf(home), LocalStore(context).apply { bindAccount("isolated-qa-user") }.places())
     }
 
     @Test

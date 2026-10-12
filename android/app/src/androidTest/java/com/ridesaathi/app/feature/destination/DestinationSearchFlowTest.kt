@@ -93,11 +93,12 @@ class DestinationSearchFlowTest {
     }
 
     private fun tap(text: String) {
-        ui.onNodeWithText(text).performScrollTo().performClick()
+        if (text == Words.get("en", "back")) ui.onNodeWithContentDescription(text).performClick()
+        else ui.onNodeWithText(text).performScrollTo().performClick()
     }
 
     private fun start() {
-        say("take me to Apollo Hospital"); waitText("1. ${candidates[0].address}")
+        say("take me to Apollo Hospital"); waitText("1. ${candidates[0].address.substringBefore(',')}")
     }
 
     @Test
@@ -128,11 +129,11 @@ class DestinationSearchFlowTest {
                 (it.session.ride.state.selected as SavedPlace).address
             )
         }
-        assertEquals(listOf(home), LocalStore(context).places())
+        assertEquals(listOf(home), LocalStore(context).apply { bindAccount("isolated-qa-user") }.places())
         say("no")
-        waitText("1. ${candidates[0].address}")
+        waitText("1. ${candidates[0].address.substringBefore(',')}")
         say("cancel")
-        waitText(Words.get("en", "rideTo"))
+        waitText(Words.get("en", "bookingTitle"))
     }
 
     @Test
@@ -140,10 +141,10 @@ class DestinationSearchFlowTest {
         provider { _, _ -> candidates.take(1) }
         start()
         ui.onNodeWithText(Words.get("en", "confirm")).assertDoesNotExist()
-        tap("1. ${candidates[0].address}")
+        tap("1. ${candidates[0].address.substringBefore(',')}")
         waitText(Words.get("en", "confirm"))
         tap(Words.get("en", "back"))
-        waitText("1. ${candidates[0].address}")
+        waitText("1. ${candidates[0].address.substringBefore(',')}")
     }
 
     @Test
@@ -153,7 +154,7 @@ class DestinationSearchFlowTest {
         waitText(Words.get("en", "searchChoiceUnclear"))
         ui.onNodeWithText(Words.get("en", "confirm")).assertDoesNotExist()
         say("more results")
-        waitText("1. ${candidates[3].address}")
+        waitText("1. ${candidates[3].address.substringBefore(',')}")
         say("two")
         waitText(Words.get("en", "searchChoiceUnclear"))
         say("one")
@@ -173,11 +174,11 @@ class DestinationSearchFlowTest {
             assertEquals("अपोलो अस्पताल", query); assertEquals("hi", language); candidates
         }
         say("मुझे अपोलो अस्पताल जाना है")
-        waitText("1. ${candidates[0].address}")
+        waitText("1. ${candidates[0].address.substringBefore(',')}")
         say("दूसरा")
         waitText(Words.get("hi", "confirm"))
         say("नहीं")
-        waitText("1. ${candidates[0].address}")
+        waitText("1. ${candidates[0].address.substringBefore(',')}")
     }
 
     @Test
@@ -194,8 +195,8 @@ class DestinationSearchFlowTest {
         scenario.onActivity { it.session.dependencies.destinationSearchProvider = factory }
         location(current)
         say("Apollo Hospital")
-        waitText("1. ${local.address}")
-        ui.onNodeWithText("1. ${candidates[0].address}").assertDoesNotExist()
+        waitText("1. ${local.address.substringBefore(',')}")
+        ui.onNodeWithText("1. ${candidates[0].address.substringBefore(',')}").assertDoesNotExist()
         assertEquals(listOf(current), captured)
     }
 
@@ -209,7 +210,7 @@ class DestinationSearchFlowTest {
         assertEquals(0, calls.get())
         location(PlaceCandidate("", 17.38, 78.48))
         tap(Words.get("en", "retry"))
-        waitText("1. ${candidates[0].address}")
+        waitText("1. ${candidates[0].address.substringBefore(',')}")
         assertEquals(1, calls.get())
     }
 
@@ -244,12 +245,12 @@ class DestinationSearchFlowTest {
         waitText(Words.get("en", "searchQuery"))
         say("City Clinic jaana hai")
         waitText("City Clinic")
-        waitText("1. ${candidates[0].address}")
+        waitText("1. ${candidates[0].address.substringBefore(',')}")
         say("search again")
         waitText(Words.get("en", "searchQuery"))
         ui.onNode(hasSetTextAction()).performTextReplacement("Hospital, Chennai")
         tap(Words.get("en", "search"))
-        waitText("1. ${candidates[0].address}")
+        waitText("1. ${candidates[0].address.substringBefore(',')}")
         assertEquals(
             listOf("Apollo Hospital", "City Clinic", "Hospital, Chennai"),
             synchronized(queries) { queries.toList() })
@@ -269,10 +270,10 @@ class DestinationSearchFlowTest {
         }
         start()
         say("more results")
-        waitText("1. ${candidates[3].address}")
+        waitText("1. ${candidates[3].address.substringBefore(',')}")
         say("No, sorry, actually I want to go to City Clinic, Hyderabad")
-        waitText("1. ${corrected.address}")
-        ui.onNodeWithText("1. ${candidates[3].address}").assertDoesNotExist()
+        waitText("1. ${corrected.address.substringBefore(',')}")
+        ui.onNodeWithText("1. ${candidates[3].address.substringBefore(',')}").assertDoesNotExist()
         ui.onNodeWithText(Words.get("en", "confirm")).assertDoesNotExist()
         assertEquals(
             listOf("Apollo Hospital", "City Clinic, Hyderabad"),
@@ -302,7 +303,7 @@ class DestinationSearchFlowTest {
         assertEquals(1, calls.get())
 
         say("no")
-        waitText(Words.get("en", "rideTo"))
+        waitText(Words.get("en", "bookingTitle"))
         start()
         say("No, sorry, actually I want to go to Home or my doctor")
         waitText(Words.get("en", "ambiguous"))
@@ -350,7 +351,7 @@ class DestinationSearchFlowTest {
         waitText(Words.get("en", "offline"))
         provider { _, _ -> candidates }
         tap(Words.get("en", "retry"))
-        waitText("1. ${candidates[0].address}")
+        waitText("1. ${candidates[0].address.substringBefore(',')}")
     }
 
     @Test
@@ -377,7 +378,7 @@ class DestinationSearchFlowTest {
         assertTrue(finished.await(5, TimeUnit.SECONDS))
         InstrumentationRegistry.getInstrumentation().waitForIdleSync()
         ui.onNodeWithText("1. Old result").assertDoesNotExist()
-        ui.onNodeWithText("1. ${candidates[0].address}").assertExists()
+        ui.onNodeWithText("1. ${candidates[0].address.substringBefore(',')}").assertExists()
     }
 
     @Test
