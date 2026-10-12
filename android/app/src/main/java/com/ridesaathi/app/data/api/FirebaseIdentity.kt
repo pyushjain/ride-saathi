@@ -1,0 +1,58 @@
+package com.ridesaathi.app.data.api
+
+import androidx.activity.ComponentActivity
+import androidx.credentials.CredentialManager
+import androidx.credentials.ClearCredentialStateRequest
+import androidx.credentials.CustomCredential
+import androidx.credentials.GetCredentialRequest
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import com.google.android.gms.tasks.Tasks
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.GoogleAuthProvider
+import kotlinx.coroutines.suspendCancellableCoroutine
+import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+
+/** Firebase owns refresh/session storage. ID tokens exist only while making a request. */
+internal class FirebaseIdentity(private val activity: ComponentActivity) {
+    private val firebase: FirebaseAuth? get() = runCatching { FirebaseAuth.getInstance() }.getOrNull()
+    val uid: String? get() = firebase?.currentUser?.uid
+    val signedIn: Boolean get() = uid != null
+
+    suspend fun signIn() {
+        val auth = firebase ?: throw ApiFailure(0, "NOT_CONFIGURED")
+        val resource = activity.resources.getIdentifier("default_web_client_id", "string", activity.packageName)
+        if (resource == 0) throw ApiFailure(0, "NOT_CONFIGURED")
+        val option = GetGoogleIdOption.Builder().setServerClientId(activity.getString(resource))
+            .setFilterByAuthorizedAccounts(false).build()
+        val response = CredentialManager.create(activity).getCredential(activity,
+            GetCredentialRequest.Builder().addCredentialOption(option).build())
+        val result = response.credential
+        if (result !is CustomCredential || result.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL)
+            throw ApiFailure(401, "UNAUTHENTICATED")
+        val credential = GoogleIdTokenCredential.createFrom(result.data)
+        suspendCancellableCoroutine<Unit> { continuation ->
+            auth.signInWithCredential(GoogleAuthProvider.getCredential(credential.idToken, null))
+                .addOnCompleteListener { task ->
+                    if (continuation.isActive) {
+                        if (task.isSuccessful) continuation.resume(Unit)
+                        else continuation.resumeWithException(task.exception ?: ApiFailure(401, "UNAUTHENTICATED"))
+                    }
+                }
+        }
+    }
+
+    /** Called on the account worker, never the UI thread. */
+    fun token(forceRefresh: Boolean): String {
+        val user = firebase?.currentUser ?: throw ApiFailure(401, "UNAUTHENTICATED")
+        return Tasks.await(user.getIdToken(forceRefresh), 15, TimeUnit.SECONDS).token
+            ?: throw ApiFailure(401, "UNAUTHENTICATED")
+    }
+
+    fun signOut() { firebase?.signOut() }
+    suspend fun clearCredentialState() {
+        CredentialManager.create(activity).clearCredentialState(ClearCredentialStateRequest())
+    }
+}
