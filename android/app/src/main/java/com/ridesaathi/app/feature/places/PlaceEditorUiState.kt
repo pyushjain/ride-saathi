@@ -9,6 +9,7 @@ internal class PlaceEditorUiState {
     var creationId = java.util.UUID.randomUUID().toString()
     var pendingHome by mutableStateOf(false)
     var editingId by mutableStateOf<String?>(null)
+    var draftAliases: List<String> = emptyList()
     var draftName by mutableStateOf("")
     var pickingAddress by mutableStateOf(false)
     var draftAddress by mutableStateOf("")

@@ -65,6 +65,7 @@ internal class PlaceEditorController(private val app: AppSession) {
         state.pendingHome = home
         state.editingId = place?.id
         state.creationId = java.util.UUID.randomUUID().toString()
+        state.draftAliases = place?.aliases.orEmpty()
         state.draftName = if (home) word("home") else place?.name.orEmpty()
         state.pickingAddress = place == null
         state.draftAddress = place?.address.orEmpty()
@@ -139,7 +140,7 @@ internal class PlaceEditorController(private val app: AppSession) {
         val old = places.firstOrNull { it.id == state.editingId }
         val saved = SavedPlace(
             id = old?.id ?: java.util.UUID.randomUUID().toString(),
-            name = name, aliases = old?.aliases.orEmpty(), address = state.draftAddress,
+            name = name, aliases = old?.aliases ?: state.draftAliases, address = state.draftAddress,
             latitude = point.latitude, longitude = point.longitude, isHome = state.pendingHome
         )
         if (DestinationResolver.conflicts(saved, places)) {

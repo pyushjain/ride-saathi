@@ -29,6 +29,9 @@ internal class DestinationSearchController(private val app: AppSession) {
             }
 
             is DestinationSearchAction.Select -> chooseSearchResult(action.index)
+            DestinationSearchAction.More -> moreSearchChoices()
+            DestinationSearchAction.Previous -> previousSearchChoices()
+            DestinationSearchAction.Again -> editDestinationQuery()
             DestinationSearchAction.Search -> destinationSearch?.let {
                 beginDestinationSearch(
                     it.query,

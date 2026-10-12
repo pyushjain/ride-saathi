@@ -28,7 +28,7 @@ internal class AccountController(private val app: AppSession) {
     var needsRecovery by mutableStateOf(false)
         private set
     private var restoredUid: String? = app.identity.uid
-    val api = OnboardingApi(BuildConfig.API_BASE_URL, { force ->
+    val api = com.ridesaathi.app.AppDependencies.accountApiFactory(BuildConfig.API_BASE_URL, { force ->
         if (app.identity.uid != restoredUid) throw ApiFailure(401, "UNAUTHENTICATED")
         try { app.identity.token(force) }
         catch (error: Exception) {

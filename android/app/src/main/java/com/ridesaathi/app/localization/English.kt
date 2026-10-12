@@ -1,6 +1,7 @@
 package com.ridesaathi.app.localization
 
 internal val en = mapOf(
+    "previousHome" to "Previous Home",
     "introPlacesTitle" to "Then rides are simpler",
     "introPlacesBody" to "After setup, you can speak or tap a saved place to start.",
     "tutorialConfirmTitle" to "Check the destination",

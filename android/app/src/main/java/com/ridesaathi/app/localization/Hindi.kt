@@ -1,6 +1,7 @@
 package com.ridesaathi.app.localization
 
 internal val hi = mapOf(
+    "previousHome" to "पुराना घर",
     "introPlacesTitle" to "फिर राइड आसान हो जाती है",
     "introPlacesBody" to "सेटअप के बाद, शुरू करने के लिए जगह बोलें या उस पर टैप करें।",
     "tutorialConfirmTitle" to "मंज़िल जाँचें",

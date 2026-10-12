@@ -13,12 +13,12 @@ class ApiFailure(val status: Int, val code: String, val unused: String? = null) 
 data class ServerUser(val id: String, val name: String, val language: String, val step: String, val photoUrl: String? = null)
 
 /** Firebase ID tokens are obtained for each request; no mutation is automatically replayed. */
-class OnboardingApi(
+internal class OnboardingApi(
     baseUrl: String,
     private val token: (Boolean) -> String,
     allowHttp: Boolean = false,
     private val open: (URL) -> HttpURLConnection = { it.openConnection() as HttpURLConnection }
-) {
+) : AccountApi {
     private val base = baseUrl.trim().trimEnd('/')
     private val validBase = runCatching {
         val uri = URI(base)
@@ -78,18 +78,18 @@ class OnboardingApi(
         } finally { connection.disconnect() }
     }
 
-    fun bootstrap(language: String) = user(request("POST", "/v1/user", JSONObject().put("preferred_language", language)))
-    fun profile(name: String) = user(request("PATCH", "/v1/user/profile", JSONObject().put("display_name", name)))
-    fun preferences(language: String) = user(request("PATCH", "/v1/user/preferences", JSONObject().put("preferred_language", language)))
-    fun step(step: String) { request("PUT", "/v1/user/onboarding", JSONObject().put("onboarding_step", step)) }
-    fun places(): List<SavedPlace> {
+    override fun bootstrap(language: String) = user(request("POST", "/v1/user", JSONObject().put("preferred_language", language)))
+    override fun profile(name: String) = user(request("PATCH", "/v1/user/profile", JSONObject().put("display_name", name)))
+    override fun preferences(language: String) = user(request("PATCH", "/v1/user/preferences", JSONObject().put("preferred_language", language)))
+    override fun step(step: String) { request("PUT", "/v1/user/onboarding", JSONObject().put("onboarding_step", step)) }
+    override fun places(): List<SavedPlace> {
         val custom = request("GET", "/v1/user/saved-places").getJSONArray("places")
         val rows = (0 until custom.length()).map { saved(custom.getJSONObject(it), false) }
         val home = try { saved(request("GET", "/v1/user/home"), true) }
             catch (error: ApiFailure) { if (error.code == "HOME_NOT_FOUND") null else throw error }
         return listOfNotNull(home) + rows
     }
-    fun save(point: PlaceCandidate, label: String, home: Boolean, id: String?, clientId: String, aliases: List<String> = emptyList()): SavedPlace {
+    override fun save(point: PlaceCandidate, label: String, home: Boolean, id: String?, clientId: String, aliases: List<String>): SavedPlace {
         val body = location(point)
         if (!home) {
             body.put("label", label).put("aliases", org.json.JSONArray(aliases))
@@ -99,9 +99,9 @@ class OnboardingApi(
         return saved(request(if (home) "PUT" else if (id == null) "POST" else "PATCH", path, body), home)
     }
     fun rename(id: String, label: String) = saved(request("PATCH", "/v1/user/saved-places/$id", JSONObject().put("label", label)), false)
-    fun delete(id: String) { request("DELETE", "/v1/user/saved-places/$id") }
+    override fun delete(id: String) { request("DELETE", "/v1/user/saved-places/$id") }
 
-    fun importLegacy(snapshot: JSONObject) = request("POST", "/v1/user/import", snapshot)
+    override fun importLegacy(snapshot: JSONObject) = request("POST", "/v1/user/import", snapshot)
     private fun location(point: PlaceCandidate): JSONObject {
         require(point.latitude.isFinite() && point.longitude.isFinite())
         require(point.latitude in -90.0..90.0 && point.longitude in -180.0..180.0 && point.address.isNotBlank())

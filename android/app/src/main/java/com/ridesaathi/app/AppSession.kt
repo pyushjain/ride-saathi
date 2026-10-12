@@ -23,7 +23,7 @@ import com.ridesaathi.app.navigation.initialScreen
 
 /** Activity-lifetime composition root. Recreation intentionally abandons unfinished rides. */
 internal class AppSession(val activity: ComponentActivity) : DefaultLifecycleObserver {
-    val identity = com.ridesaathi.app.data.api.FirebaseIdentity(activity)
+    val identity = AppDependencies.identityFactory(activity)
     val store = LocalStore(activity).apply { bindAccount(identity.uid) }
     var profile by mutableStateOf(store.profile())
     var places by mutableStateOf(store.places())

@@ -22,15 +22,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.ridesaathi.app.AppSession
-import com.ridesaathi.app.core.ui.components.RideIcon
-import com.ridesaathi.app.core.ui.components.StickyMicrophone
+import com.ridesaathi.app.core.ui.components.*
 import com.ridesaathi.app.feature.destination.DestinationSearchScreen
 import com.ridesaathi.app.feature.home.HomeRoute
 import com.ridesaathi.app.feature.onboarding.OnboardingStep
@@ -44,6 +42,11 @@ import com.ridesaathi.app.navigation.SearchLocationActions
 
 @Composable
 internal fun AppSession.AppNavigation() {
+    if (account.busy && !account.restoringSession) androidx.compose.ui.window.Dialog(onDismissRequest = {}) {
+        Surface(shape = MaterialTheme.shapes.large) {
+            Box(Modifier.padding(32.dp)) { CircularProgressIndicator() }
+        }
+    }
     BackHandler(
         enabled = (screen == AppScreen.Onboarding && onboarding.step != OnboardingStep.Language) ||
             shared.state.resolvingSharedLocation || screen !in listOf(
@@ -53,41 +56,19 @@ internal fun AppSession.AppNavigation() {
     ) {
         navigateBack()
     }
-    Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (screen != AppScreen.PlaceEditor) Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primaryContainer
-            ) {
-                Box(Modifier.padding(10.dp)) { RideIcon("pin") }
-            }
-            val title = if (screen != AppScreen.PlaceEditor) "Ride Saathi" else word(
-                when {
-                    editor.state.pickingAddress -> "search"
-                    editor.state.editingId != null -> "editPlace"
-                    editor.state.pendingHome -> "addHome"
-                    else -> "addPlace"
-                }
-            )
-            Text(
-                title,
-                modifier = Modifier.weight(1f)
-                    .padding(start = if (screen == AppScreen.PlaceEditor) 0.dp else 12.dp),
-                style = MaterialTheme.typography.titleMedium
-            )
-            if (screen == AppScreen.Home) TextButton(onClick = {
-                shared.cancelSharedLocation(); voice.stopListening(); message = ""; screen =
-                AppScreen.Settings
-            }) {
-                Text(word("settings"))
-            }
-            else if (screen != AppScreen.Onboarding || onboarding.step != OnboardingStep.Language) TextButton(onClick = { navigateBack() }) {
-                RideIcon("back", Modifier.size(18.dp)); Text(word("back"))
-            }
-        }
+    val illustratedIntro = screen == AppScreen.Onboarding &&
+        (onboarding.step == OnboardingStep.Authentication ||
+            (onboarding.step == OnboardingStep.Introduction && onboarding.introPage in 0..4))
+    val fullBleed = illustratedIntro || screen == AppScreen.Home
+    Column(Modifier.fillMaxSize().then(if (fullBleed) Modifier else Modifier.safeDrawingPadding()).imePadding()) {
+        if (!fullBleed) RideScreenHeader(
+            modifier = if (screen == AppScreen.Onboarding && onboarding.step == OnboardingStep.Language) Modifier.height(50.dp) else Modifier,
+            onBack = if (canNavigateBackFromHeader() && !(screen == AppScreen.Onboarding && onboarding.step == OnboardingStep.Introduction && onboarding.introPage == 0)) ::navigateBack else null,
+            backLabel = word("back"),
+            // Brand belongs to the illustrated pages; search/confirmation use a quiet back header.
+            showBrand = screen !in listOf(AppScreen.Clarification, AppScreen.SharedChoices, AppScreen.DestinationSearch, AppScreen.RideConfirmation),
+
+        )
         AnimatedContent(
             targetState = screen,
             transitionSpec = {
@@ -122,6 +103,9 @@ internal fun AppSession.AppNavigation() {
                     PlaceEditorRoute(Modifier.fillMaxSize())
                 } else if (activeScreen == AppScreen.Settings) {
                     SettingsRoute(Modifier.fillMaxSize())
+
+                } else if (activeScreen == AppScreen.Home) {
+                    HomeRoute()
                 } else if (activeScreen == AppScreen.Onboarding) {
                     OnboardingRoute(Modifier.fillMaxSize())
                 } else Column(
@@ -156,7 +140,7 @@ internal fun AppSession.AppNavigation() {
         ) {
             Surface(
                 color = if (ride.state.handoffInProgress || shared.state.resolvingSharedLocation) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().then(if (fullBleed) Modifier.navigationBarsPadding() else Modifier)
             ) {
                 Column(
                     Modifier.padding(16.dp)
@@ -176,6 +160,9 @@ internal fun AppSession.AppNavigation() {
                             LinearProgressIndicator(Modifier.fillMaxWidth())
                             TextButton(onClick = { shared.cancelSharedLocation() }) { Text(word("cancel")) }
                         }
+                    }
+                    if (account.needsRecovery || (!account.ready && account.signedIn)) {
+                        TextButton(onClick = { account.connect() }) { Text(word("retryAccount")) }
                     }
                     if (message == word("searchLocationRequired")) SearchLocationActions()
                     if (message == word("micDenied") || message == word("locationDenied")) {
@@ -204,4 +191,21 @@ internal fun AppSession.AppNavigation() {
             else -> Unit
         }
     }
+}
+
+/**
+ * The header mirrors the Android Back contract exactly: no control on Home, and none on the
+ * first onboarding stage, where Back must not unwind past the start of setup.
+ */
+private fun AppSession.canNavigateBackFromHeader(): Boolean =
+    screen != AppScreen.Home &&
+        (screen != AppScreen.Onboarding || onboarding.step != OnboardingStep.Language)
+
+/** Opens Settings, clearing any speech, prompt or shared-location work in progress. */
+internal fun AppSession.openSettings() {
+    shared.cancelSharedLocation()
+    voice.stopListening()
+    stopPrompt()
+    message = ""
+    screen = AppScreen.Settings
 }

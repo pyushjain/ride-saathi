@@ -1,6 +1,7 @@
 package com.ridesaathi.app.localization
 
 internal val te = mapOf(
+    "previousHome" to "పాత ఇల్లు",
     "introPlacesTitle" to "తర్వాత రైడ్‌లు సులభం",
     "introPlacesBody" to "సెటప్ తర్వాత, ప్రారంభించడానికి స్థలం చెప్పండి లేదా నొక్కండి.",
     "tutorialConfirmTitle" to "గమ్యస్థానం చూసుకోండి",

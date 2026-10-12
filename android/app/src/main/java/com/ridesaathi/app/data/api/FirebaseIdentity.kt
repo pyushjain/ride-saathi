@@ -15,13 +15,22 @@ import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-/** Firebase owns refresh/session storage. ID tokens exist only while making a request. */
-internal class FirebaseIdentity(private val activity: ComponentActivity) {
-    private val firebase: FirebaseAuth? get() = runCatching { FirebaseAuth.getInstance() }.getOrNull()
-    val uid: String? get() = firebase?.currentUser?.uid
+internal interface AccountIdentity {
+    val uid: String?
     val signedIn: Boolean get() = uid != null
+    suspend fun signIn()
+    fun token(forceRefresh: Boolean): String
+    fun signOut()
+    suspend fun clearCredentialState()
+}
 
-    suspend fun signIn() {
+/** Firebase owns refresh/session storage. ID tokens exist only while making a request. */
+internal class FirebaseIdentity(private val activity: ComponentActivity) : AccountIdentity {
+    private val firebase: FirebaseAuth? get() = runCatching { FirebaseAuth.getInstance() }.getOrNull()
+    override val uid: String? get() = firebase?.currentUser?.uid
+    override val signedIn: Boolean get() = uid != null
+
+    override suspend fun signIn() {
         val auth = firebase ?: throw ApiFailure(0, "NOT_CONFIGURED")
         val resource = activity.resources.getIdentifier("default_web_client_id", "string", activity.packageName)
         if (resource == 0) throw ApiFailure(0, "NOT_CONFIGURED")
@@ -45,14 +54,14 @@ internal class FirebaseIdentity(private val activity: ComponentActivity) {
     }
 
     /** Called on the account worker, never the UI thread. */
-    fun token(forceRefresh: Boolean): String {
+    override fun token(forceRefresh: Boolean): String {
         val user = firebase?.currentUser ?: throw ApiFailure(401, "UNAUTHENTICATED")
         return Tasks.await(user.getIdToken(forceRefresh), 15, TimeUnit.SECONDS).token
             ?: throw ApiFailure(401, "UNAUTHENTICATED")
     }
 
-    fun signOut() { firebase?.signOut() }
-    suspend fun clearCredentialState() {
+    override fun signOut() { firebase?.signOut() }
+    override suspend fun clearCredentialState() {
         CredentialManager.create(activity).clearCredentialState(ClearCredentialStateRequest())
     }
 }
