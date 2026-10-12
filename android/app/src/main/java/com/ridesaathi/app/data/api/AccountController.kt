@@ -62,7 +62,11 @@ internal class AccountController(private val app: AppSession) {
                 app.message = app.word("signInCancelled")
             } catch (error: Exception) {
                 busy = false
-                app.message = app.word(if (error is ApiFailure && error.code == "NOT_CONFIGURED") "signInUnavailable" else "signInRequired")
+                app.message = app.word(when {
+                    error is ApiFailure && error.code == "NOT_CONFIGURED" -> "signInUnavailable"
+                    error is ApiFailure && error.code == "NO_GOOGLE_ACCOUNT" -> "signInNoAccount"
+                    else -> "signInRequired"
+                })
             }
         }
     }

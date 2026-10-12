@@ -29,3 +29,6 @@ Discover Gradle/uv commands; run assembleDebug, testDebugUnitTest, pytest and JS
 
 ## Acceptance
 Android debug builds; applicable screens follow V1; account persists/resumes with required Home/name; cloud CRUD and safe legacy import; English/Hindi/Telugu; text and platform voice resolve destinations; Ola contract and Uber handoff preserved; no online voice pipeline; automated tests pass and external QA blockers documented; only active branch changed.
+
+## Result
+Milestones 0–7 implemented and locally validated. See PROGRESS.md for checkpoint history, VALIDATION.md for actual commands/outcomes, API.md for the account contract and OPERATIONS.md for configuration/device QA prerequisites. External Google sign-in and physical Android voice/Uber checks remain unverified as explicitly documented.

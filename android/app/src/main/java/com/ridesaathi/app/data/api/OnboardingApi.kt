@@ -8,7 +8,7 @@ import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URL
 
-class ApiFailure(val status: Int, val code: String, val unused: String? = null) : IOException(code)
+class ApiFailure(val status: Int, val code: String) : IOException(code)
 
 data class ServerUser(val id: String, val name: String, val language: String, val step: String, val photoUrl: String? = null)
 
@@ -70,8 +70,7 @@ internal class OnboardingApi(
                 .getOrElse { throw ApiFailure(status, "INVALID_RESPONSE") }
             if (status !in 200..299) {
                 val error = response.optJSONObject("error")
-                throw ApiFailure(status, error?.optString("code") ?: "INTERNAL_ERROR",
-                    error?.optJSONObject("details")?.optString("session_id")?.takeIf { it.isNotBlank() })
+                throw ApiFailure(status, error?.optString("code") ?: "INTERNAL_ERROR")
             }
             if (Thread.currentThread().isInterrupted) throw InterruptedException()
             return response

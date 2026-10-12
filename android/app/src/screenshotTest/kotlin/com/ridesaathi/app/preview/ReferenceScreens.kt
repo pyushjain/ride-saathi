@@ -170,3 +170,19 @@ import com.android.tools.screenshot.PreviewTest
 @PreviewTest
 @Preview(widthDp = 360, heightDp = 424, fontScale = 1f)
 @Composable fun NameEmpty() = EmptyNamePreview()
+
+@PreviewTest
+@Preview(widthDp = 390, heightDp = 780)
+@Composable fun DestinationReference() = DestinationSearchPreview()
+
+@PreviewTest
+@Preview(widthDp = 320, heightDp = 640, fontScale = 1.4f)
+@Composable fun DestinationLargeText() = DestinationSearchPreview()
+
+@PreviewTest
+@Preview(widthDp = 390, heightDp = 780)
+@Composable fun ConfirmationReference() = ConfirmationPreview()
+
+@PreviewTest
+@Preview(widthDp = 320, heightDp = 640, fontScale = 1.4f)
+@Composable fun ConfirmationLargeText() = ConfirmationPreview()

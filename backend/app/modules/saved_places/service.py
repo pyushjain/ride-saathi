@@ -31,6 +31,8 @@ def create(db, uid, data):
         user = require_user(db, uid)
         previous = db.scalar(select(PlaceRow).where(PlaceRow.user_id == user.id, PlaceRow.client_id == data.client_id))
         if previous is not None:
+            if previous.type != "CUSTOM":
+                raise ApiError(409, "CLIENT_ID_CONFLICT", "This creation identifier is already in use.")
             if previous.deleted:
                 raise ApiError(409, "PLACE_DELETED", "This creation was already deleted.")
             return previous

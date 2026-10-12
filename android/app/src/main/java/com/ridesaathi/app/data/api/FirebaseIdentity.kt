@@ -5,6 +5,7 @@ import androidx.credentials.CredentialManager
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.NoCredentialException
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.gms.tasks.Tasks
@@ -32,12 +33,18 @@ internal class FirebaseIdentity(private val activity: ComponentActivity) : Accou
 
     override suspend fun signIn() {
         val auth = firebase ?: throw ApiFailure(0, "NOT_CONFIGURED")
+        // Optional generated resource: absent client configuration must fail gracefully.
+        @android.annotation.SuppressLint("DiscouragedApi")
         val resource = activity.resources.getIdentifier("default_web_client_id", "string", activity.packageName)
         if (resource == 0) throw ApiFailure(0, "NOT_CONFIGURED")
         val option = GetGoogleIdOption.Builder().setServerClientId(activity.getString(resource))
             .setFilterByAuthorizedAccounts(false).build()
-        val response = CredentialManager.create(activity).getCredential(activity,
-            GetCredentialRequest.Builder().addCredentialOption(option).build())
+        val response = try {
+            CredentialManager.create(activity).getCredential(activity,
+                GetCredentialRequest.Builder().addCredentialOption(option).build())
+        } catch (_: NoCredentialException) {
+            throw ApiFailure(401, "NO_GOOGLE_ACCOUNT")
+        }
         val result = response.credential
         if (result !is CustomCredential || result.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL)
             throw ApiFailure(401, "UNAUTHENTICATED")

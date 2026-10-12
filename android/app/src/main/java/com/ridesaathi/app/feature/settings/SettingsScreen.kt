@@ -130,7 +130,7 @@ internal fun AppSession.SettingsRoute(modifier: Modifier = Modifier) {
             editor.state.draftName = if (place.isHome) word("previousHome") else place.name
             editor.state.draftAddress = place.address
             editor.state.draftPosition = com.ridesaathi.app.domain.model.PlaceCandidate(place.address, place.latitude, place.longitude)
-            editor.state.draftAliases = place.aliases
+            editor.state.draftAliases = if (place.isHome) emptyList() else place.aliases
             editor.state.searchQuery = place.address
             editor.state.pickingAddress = false
         }

@@ -1,27 +1,61 @@
-# Validation
+# Lean MVP validation
 
-Run from active worktree. Never use production data/services.
+All commands run in ride-saathi-lean. No production data, paid provider calls, deployment or live migrations.
 
-- Android: `cd android && ./gradlew :app:assembleDebug :app:testDebugUnitTest`.
-- Map preview: `node --test android/app/src/test/js/map-preview.test.cjs`.
-- Backend: `cd backend && uv run pytest -q`.
-- Database: disposable database only; `uv run alembic upgrade head`, inspect tables and downgrade/upgrade.
-- Device: `./gradlew :app:connectedQaAndroidTest` when a disposable emulator, QA client config and signing are available.
+## Android
+From `android/` with ignored SDK/signing/Firebase configuration available:
 
-Actual outcomes: discovery only. Initial `adb devices` cannot start daemon inside sandbox (socket permission); not a test pass.
+```sh
+./gradlew :app:assembleDebug :app:assembleQa :app:assembleRelease \
+  :app:assembleQaAndroidTest :app:testDebugUnitTest :app:lintDebug \
+  :app:validateDebugScreenshotTest --offline
+```
 
-Manual release QA: Google sign-in/cancel, cold start and token expiration, logout/account isolation, onboarding kill/retry at each step, deny microphone and search by text, Home/custom CRUD, legacy import retries and cloud conflicts, English/Hindi/Telugu at 320dp and 1.4–2x font size, TalkBack, say destination/select suggestion/confirm, Uber handoff with and without Uber installed. No live deployment performed.
+Actual outcomes: debug, QA and unsigned release builds passed; QA instrumentation APK compiles; 63 JVM tests passed; lint passed (existing target/launcher/debug-network warnings are not release errors). All 54 host screenshot references passed (0 failures/errors/skips). Final combined Gradle run passed in 1m24s.
 
-Milestone 1: `./gradlew :app:assembleDebug :app:testDebugUnitTest --offline` passed. Existing ignored Google client files and local.properties reused from original checkout without displaying contents. Gradle needs sandbox escalation for installed cache lock access.
+Screenshot references use real feature composables at 320–430dp, landscape, keyboard-reduced and 1.4x font sizes, with English/Hindi/Telugu variants. V1 baselines were inspected and adapted for platform voice/text search, explicit address retry and optional permissions. Initial reference comparison found intentional differences and two Layoutlib OOMs; reviewed baselines and a 4GB test heap fixed rendering. Inspect the report at `app/build/reports/screenshotTest/preview/debug/index.html`. Update baselines only after visual review: `./gradlew :app:updateDebugScreenshotTest`.
 
-Milestone 2: assembleDebug + testDebugUnitTest passed (29s, dependencies downloaded). New HTTP tests verify one token refresh, unchanged mutation body, no redirects, second 401 failure and HTTPS requirement. Debug/main configurations have no web OAuth client; QA has a web client for both base and .qa IDs. Real Google sign-in requires corrected debug/release local config and registered signing SHA hashes.
+Device suite (compiled, **not executed**):
 
-Milestone 3: `.venv/bin/python -m pytest -q`: 56 passed. `.venv/bin/python tests/validate_postgres.py`: migration upgrade/check/downgrade/upgrade passed, 16 account tests passed. A new local cluster/private Unix socket under /tmp was stopped and removed afterward; no external database used. TestClient needed sandbox escalation; SQLite/PG timezone outputs normalized to UTC.
+```sh
+./gradlew :app:connectedQaAndroidTest
+./gradlew :app:connectedQaAndroidTest -Pandroid.testInstrumentationRunnerArguments.fontScale=1.4
+```
 
-Milestone 4: assembleDebug + testDebugUnitTest passed; 63 JVM tests including stable legacy identifiers, source preservation, invalid legacy filtering and alias/cache round-trip. Account authentication UI is integrated, but real Google sign-in has not run. No Android device is attached.
+No device is attached. Both attempts to start Small_Phone read-only failed because its Android 37.1 system image is absent. The initial sandbox also prevented adb/Gradle cache locks; approved local execution resolved these permissions, not the missing image. QA identity/account fixtures are in androidTest only and avoid live Firebase/Ola. Tests inject transcripts through the same V0 final-transcript handler; this is not certification of microphone hardware or speech-service language support.
 
-Milestone 5: assembleDebug/testDebugUnitTest passed. 50 screenshots rendered and then `validateDebugScreenshotTest` passed. Inspected migrated Home at large font scale and authentication against V1 references. Lean baselines include text search and optional-permission Continue. Initial comparison: 18 failures, including two renderer OOMs; fixed renderer heap and reviewed/adapted baselines. QA test APK built before fixture changes; updated suite currently recompiling.
+Existing ignored Firebase config copied byte-for-byte from original checkout. Google Services requires the common file at `app/google-services.json`; `src/main/google-services.json` is not its release fallback. Debug/common files lack a web OAuth client; QA has one. The new Credential Manager warning was resolved by handling NoCredentialException explicitly. No actual Google sign-in or signing fingerprint/provider check was performed. See OPERATIONS.md.
 
-Milestone 6: `assembleQa`, `assembleQaAndroidTest`, `testDebugUnitTest`, `lintDebug` passed. QA fixtures compile only into androidTest, never runtime. `node --test ...map-preview.test.cjs`: 1 passed. Runtime source and debug dependency graph audit found no Daily/WebRTC/VAD/Azure/voice API/model/worker dependencies. Protected main sources (`core/speech`, `core/location`, `core/deeplink`, VoiceController, domain/search, Ola Android provider) have no diff. No physical voice recognition or Uber launch was executed.
+## Backend
+From `backend/`:
 
-Final backend checks: 57 pytest tests passed; disposable PostgreSQL migrations/parity + 16 account tests passed. Release's initial missing Google Services config was corrected by copying the existing ignored config byte-for-byte to app/google-services.json, the plugin's common fallback path. Web OAuth setup remains external.
+```sh
+uv sync --locked
+uv run pytest -q
+uv run python tests/validate_postgres.py
+```
+
+Actual outcomes: 57 pytest tests passed, including Firebase verification/revocation mocks, ownership, CRUD, retries/tombstones, import conflicts, prerequisites/completion, validation, configuration failure, rate limits and all original Ola tests. SQLite migration upgrade/check/downgrade/upgrade passed. Disposable PostgreSQL migration/schema parity and 16 account tests passed. The helper creates a new cluster/private Unix socket under /tmp and stops/removes it in finally; no existing database is addressed. TestClient needed approved execution outside the sandbox's thread/socket restriction. Remaining Starlette/httpx deprecation warning does not fail tests.
+
+## Voice, search, maps, packaging and branch audit
+
+```sh
+node --test android/app/src/test/js/map-preview.test.cjs
+git diff --exit-code origin/main -- \
+  android/app/src/main/java/com/ridesaathi/app/core/speech \
+  android/app/src/main/java/com/ridesaathi/app/core/location \
+  android/app/src/main/java/com/ridesaathi/app/core/deeplink \
+  android/app/src/main/java/com/ridesaathi/app/feature/home/VoiceController.kt \
+  android/app/src/main/java/com/ridesaathi/app/domain/search \
+  android/app/src/main/java/com/ridesaathi/app/data/places/RideSaathiPlaceSearchProvider.kt
+(cd android && ./gradlew :app:dependencies --configuration debugRuntimeClasspath)
+git diff --check
+git worktree list
+```
+
+Actual outcomes: JS test passed; protected sources have no diff; runtime source/dependency audit found no Daily/WebRTC/VAD/Azure/Pipecat/LLM/voice-session API/models/workers. Only users/saved_places tables plus Alembic metadata exist. Android own storage never contains ID tokens; token refresh and persistence belong to Firebase. No secret configuration is tracked. Main/V1/unrelated branch heads unchanged; original main user changes left untouched.
+
+## Before release
+Real Google sign-in/cancel/restore/revocation, account switching, onboarding kill/retry, local-to-cloud conflicts, microphone denial/text fallback, English/Hindi/Telugu physical speech/TTS, pickup acquisition, Ola results, Uber installed/uninstalled handoff, TalkBack and 2x font tests still require a configured development backend/project and test device. Configuration and manual checklist: OPERATIONS.md. These tests have not been claimed as passed.
+
+Final APK outputs: `android/app/build/outputs/apk/debug/app-debug.apk` (28.7 MiB), `qa/app-qa.apk` (27.9 MiB), `release/app-release-unsigned.apk` (23.1 MiB). Release artifact is unsigned and its default blank API URL must be set before distribution.

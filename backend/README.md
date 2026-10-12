@@ -172,3 +172,7 @@ Notes for production:
 - The API is intentionally unauthenticated for now. Rate limiting, Play
   Integrity / device attestation, or user/session auth can be layered on
   behind this same interface without changing the Android contract.
+
+## Lean MVP account API
+
+The main Ola proxy and health endpoint are retained. Firebase-owned profiles, onboarding and saved places use PostgreSQL/SQLAlchemy and an independent Alembic migration chain. See [API contract](../docs/lean-mvp/API.md) and [configuration](../docs/lean-mvp/OPERATIONS.md). Migrations are explicit; schema is never created at server startup. No voice worker, audio storage or inference service is needed.

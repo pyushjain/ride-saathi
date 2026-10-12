@@ -1,20 +1,39 @@
-# Progress
+# Lean MVP progress
 
-Completed: milestones 0 and 1: discovery; V1 theme, primitives and illustrations ported.
-Current: milestone 3 minimal backend.
-Next: selectively copy UI theme/components/assets; prepare ignored local build configuration; compile; then authentication and lean backend.
-Files modified: docs/lean-mvp handoff documents.
-Latest checkpoint: aa9b9cc; Firebase client checkpoint being created.
-Tests: assembleDebug and testDebugUnitTest passed (offline Gradle, 1m31s). adb startup blocked by sandbox socket permission; retry via approved local execution when instrumentation is ready.
-External configuration: inspect existing Google client registrations without revealing credentials. No service deployment authorized.
-Remaining: milestones 1–7.
+## Current state
+Implementation and local verification milestones 0–7 complete. Remaining work is external configuration and device release QA listed below. No push, deployment, paid service activation or production data/migrations performed.
 
-Milestone 2: FirebaseIdentity and account-only HTTP client compile; 401 refresh/retry and insecure endpoint tests pass. Google sign-in UI/lifecycle wiring follows in milestone 4. Existing debug/main Firebase configs lack a web OAuth client; QA has one. No credentials invented.
+Active worktree: ride-saathi-lean, feat/lean-mvp. Main remains 0559ffa; read-only V1 reference remains eb36892. Original main checkout has user-owned .gitignore/config/tooling changes which were not modified.
 
-Milestone 3 complete: Firebase verification; user/onboarding/place modules; lean migration; transactional import and retry identifiers. 56 backend tests pass; disposable PostgreSQL schema parity + upgrade/downgrade/re-upgrade and 16 account tests pass. Current milestone 4 integration compiles and 60 JVM tests pass; add migration-specific Android coverage before checkpoint. Latest completed checkpoint 63ed72f.
+## Completed
+- V1 theme, primitives, illustrations, five intro slides, language/auth/name/permission/Home/everyday-place screens.
+- Google Credential Manager + Firebase Auth, SDK session/token refresh, one HTTP 401 refresh retry, auth/configuration recovery, account logout.
+- FastAPI Firebase-owned profile/preferences, onboarding and Home/custom-place CRUD; two SQLAlchemy tables and independent Alembic migration chain.
+- Server-driven onboarding resume and prerequisites, per-UID cache, permanent original V0 snapshot, first-account import claim, stable transactional import batches and create UUIDs, deletion tombstones, voice alias preservation.
+- V1 Home/search/editor/settings/confirmation/tutorial/navigation wired to V0 voice/text/location/Ola/Uber. Added explicit text search, result pagination and address-search retry, account/profile controls and backup browsing.
+- QA-only identity/account fixtures and updated device regression tests. Main speech/location/deeplink/parser/resolver/Ola client sources unchanged.
 
-Milestone 4 complete: illustrated account onboarding, server resume, per-UID cache, permanent V0 snapshot, first-account import claim, chunked stable import IDs and restored aliases. Android debug build and 63 JVM tests passed. Current: milestone 5 full screen integration. Latest checkpoint: 0ad9b27. No device attached; /opt/android-sdk lacks emulator binary; investigate other SDK location before classifying device tests blocked.
+## Checkpoints
+| Milestone | Commit |
+|---|---|
+| Discovery + UI foundation | aa9b9cc |
+| Firebase client | 63ed72f |
+| Account backend | 0ad9b27 |
+| Onboarding + reconciliation | a59c8e7 |
+| Integrated V1 UI | c104e3a |
+| Voice/account regression fixtures | 493e05d |
 
-Milestone 5 complete: V1 Home/search/place editor/settings/confirmation/tutorial and shell connected to platform voice, text search, result pagination, profile/name/language, logout and backup restoration. Debug build + JVM suite passed. 50 host screenshots now validate against visually reviewed lean baselines (initial V1 comparison had intentional Home/text-control differences and renderer OOM; 4GB test heap fixed rendering). Current milestone 6: compile adapted account/voice instrumentation and audit runtime dependencies. Latest checkpoint a59c8e7.
+Latest prior validated checkpoint: 493e05d. The final integrated checkpoint contains this completed handoff; obtain its exact hash with `git log -1 --oneline`.
 
-Milestone 6 complete: JVM voice/parser/search regressions (63 tests), JS map check, protected source parity and dependency audits pass. QA app + adapted instrumentation compile; tests cover account resume, logout, persistent CRUD, cached aliases, local migration ownership, text entry, transcript selection/cancellation and encoded Uber handoff. Device execution is blocked by missing Android 37.1 AVD system image (no attached device); real microphone/Google/Uber QA remains required. Latest checkpoint c104e3a. Current milestone 7: final build variants, 54 screenshots, backend/PG checks, operational docs and clean Git verification.
+## Validation so far
+63 Android JVM tests; debug/QA/unsigned release builds; QA instrumentation APK compilation; Android lint; 54 host screenshots; JS map test all passed. Backend: 57 pytest tests passed. Disposable PostgreSQL: migrations upgrade/check/downgrade/upgrade and 16 account tests passed; cluster stopped and removed.
+
+## External blockers / next release actions
+- No attached Android device; Small_Phone AVD references missing Android 37.1 system image. Instrumentation execution, real microphone/TTS and actual Uber handoff are untested. Install a disposable test image or use a test phone, then run the QA suite and manual QA in OPERATIONS.md.
+- Debug/common Firebase configs lack web OAuth client ID. QA config includes one, but real sign-in/provider enablement/signing fingerprints have not been tested. Supply correct per-variant client files and development Admin/project configuration; no Firebase settings or credentials were invented/changed.
+- Supply backend PostgreSQL/Firebase/Ola environment and release HTTPS API URL. Migration commands documented only; no live service was used.
+
+## Files changed
+Android: core UI/resources, account API/identity/controller, AppSession/DI, local cache and models, onboarding and feature screens, navigation/localization, debug/screenshot/device/JVM tests, Gradle and README.
+Backend: identity/errors/rate limits, account modules, DB/migrations, entry-point/router registration, tests/lock/dependencies, Docker/Compose environment templates and README.
+Operational source of truth: EXECUTION_PLAN.md, DECISIONS.md, VALIDATION.md, API.md, OPERATIONS.md.

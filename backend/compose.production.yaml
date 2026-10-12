@@ -16,6 +16,11 @@ services:
     environment:
       ENVIRONMENT: production
       PORT: "8000"
+      DATABASE_URL: ${DATABASE_URL:-}
+      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-}
+      GOOGLE_APPLICATION_CREDENTIALS: ${GOOGLE_APPLICATION_CREDENTIALS:-}
+      SEARCH_RPM: ${SEARCH_RPM:-60}
+      USER_RPM: ${USER_RPM:-120}
       OLA_MAPS_API_KEY: ${OLA_MAPS_API_KEY:?Set OLA_MAPS_API_KEY in the production environment file or shell}
       OLA_MAPS_BASE_URL: ${OLA_MAPS_BASE_URL:-https://api.olamaps.io}
       OLA_MAPS_TIMEOUT_SECONDS: ${OLA_MAPS_TIMEOUT_SECONDS:-8}

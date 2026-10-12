@@ -50,3 +50,7 @@ Minimum SDK is 26, target SDK is 35 and compile SDK is 36. Application ID,
 SharedPreferences file/keys/JSON and language behavior are unchanged by the
 package refactor. The architectural refactor itself adds no runtime or build
 dependencies.
+
+## Lean MVP accounts and design
+
+This branch uses Credential Manager + Firebase Auth and cloud onboarding/places while retaining Android SpeechRecognizer/TTS and the original Ola/Uber flow. See [configuration and release QA](../docs/lean-mvp/OPERATIONS.md) and [validation](../docs/lean-mvp/VALIDATION.md). No backend voice-session API is required.

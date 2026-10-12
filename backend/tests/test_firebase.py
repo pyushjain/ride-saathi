@@ -38,3 +38,28 @@ def test_missing_config_fails_closed(monkeypatch):
     with pytest.raises(ApiError) as error:
         firebase.verify_token("anything")
     assert error.value.code == "NOT_CONFIGURED"
+
+
+def test_unconfigured_database_and_sql_failure_are_safe(monkeypatch):
+    from fastapi.testclient import TestClient
+    from sqlalchemy import create_engine
+    from sqlalchemy.pool import StaticPool
+    from app.main import app
+    from app.db import session
+    monkeypatch.setattr(firebase, "verify_token", lambda token: {"uid": "isolated"})
+    monkeypatch.setenv("DATABASE_URL", "")
+    session.engine.cache_clear()
+    client = TestClient(app)
+    headers = {"Authorization": "Bearer private-fixture"}
+    response = client.post("/v1/user", headers=headers, json={"preferred_language": "en"})
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "NOT_CONFIGURED"
+    broken = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    monkeypatch.setattr(session, "engine", lambda: broken)
+    response = client.post("/v1/user", headers=headers, json={"preferred_language": "en"})
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "SERVICE_UNAVAILABLE"
+    assert "private-fixture" not in response.text
+    assert "sqlite" not in response.text
+    assert client.get("/health").status_code == 200
+    broken.dispose()

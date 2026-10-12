@@ -65,10 +65,16 @@ internal fun AddressPicker(
                         Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                             CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
                         }
-                    } else if (state.searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { onAction(PlaceEditorAction.Query("")) }, modifier = Modifier.semantics { contentDescription = word("clear") }) {
-                            RideIcon("close", Modifier.size(18.dp), RideColors.Slate)
-                        }
+                    } else Row {
+                        if (state.searchQuery.isNotEmpty()) IconButton(
+                            onClick = { onAction(PlaceEditorAction.Query("")) },
+                            modifier = Modifier.semantics { contentDescription = word("clear") }
+                        ) { RideIcon("close", Modifier.size(18.dp), RideColors.Slate) }
+                        IconButton(
+                            onClick = { focusManager.clearFocus(); onAction(PlaceEditorAction.Search) },
+                            enabled = state.searchQuery.trim().length >= 3,
+                            modifier = Modifier.semantics { contentDescription = word("search") }
+                        ) { RideIcon("search", Modifier.size(20.dp), RideColors.Emerald) }
                     }
                 },
                 keyboardActions = KeyboardActions(onSearch = {
@@ -116,6 +122,7 @@ private fun AddressResultRow(
     val remainder = result.address.removePrefix(title).trim().removePrefix(",").trim()
     RidePlaceCard(
         title = title,
+        modifier = Modifier.semantics { contentDescription = result.address },
         badgeIcon = if (highlighted) "pin" else "result",
         highlighted = highlighted,
         onClick = onClick,

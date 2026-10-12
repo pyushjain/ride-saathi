@@ -146,7 +146,7 @@ internal fun UberFinishPreview(language: String = "en", uberInstalled: Boolean =
 }
 
 @Preview(name = "Destination search", widthDp = 390, heightDp = 780)
-@Composable private fun DestinationSearchPreview() = PreviewShell(scroll = true) {
+@Composable internal fun DestinationSearchPreview() = PreviewShell(scroll = true) {
     DestinationSearchScreen(
         DestinationSearchState(
             query = "Sample Park",
@@ -163,7 +163,7 @@ internal fun UberFinishPreview(language: String = "en", uberInstalled: Boolean =
 }
 
 @Preview(name = "Confirm Uber handoff", widthDp = 390, heightDp = 780)
-@Composable private fun ConfirmationPreview() = PreviewShell(scroll = true) {
+@Composable internal fun ConfirmationPreview() = PreviewShell(scroll = true) {
     RideConfirmationScreen(previewHome, false, true, false, "", "en", word, {}, {})
 }
 
