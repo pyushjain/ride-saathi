@@ -1,4 +1,5 @@
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Request
+from ..limits import search_limit
 from fastapi.responses import JSONResponse
 
 from ..models.places import PlacesResponse
@@ -42,6 +43,7 @@ def _invalid() -> JSONResponse:
 
 @router.get("/places/autocomplete", response_model=PlacesResponse)
 def autocomplete(
+    request: Request,
     q: str = Query(default=""),
     language: str = Query(default="en"),
     lat: float | None = Query(default=None),
@@ -52,6 +54,7 @@ def autocomplete(
     Client input is treated as untrusted: query length, language, and coordinate
     pairing are validated here before anything reaches the upstream API.
     """
+    search_limit(request)
     query = q.strip()
     if not query or len(query) < MIN_QUERY_LENGTH or len(query) > MAX_QUERY_LENGTH:
         return _invalid()

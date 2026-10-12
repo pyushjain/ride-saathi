@@ -3,6 +3,11 @@ import time
 import uuid
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from .errors import ApiError, error_response
+from .modules.users.router import router as user_router
+from .modules.onboarding.router import router as onboarding_router
+from .modules.saved_places.router import router as saved_places_router
 
 from .routes.places import router as places_router
 
@@ -43,3 +48,18 @@ def health() -> dict[str, str]:
 
 
 app.include_router(places_router)
+
+@app.exception_handler(ApiError)
+async def api_error(request, error):
+    return error_response(error)
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(request, error):
+    # No submitted values/tokens are echoed back in validation errors.
+    return error_response(ApiError(400, "INVALID_REQUEST", "Invalid request."))
+
+
+app.include_router(user_router)
+app.include_router(onboarding_router)
+app.include_router(saved_places_router)

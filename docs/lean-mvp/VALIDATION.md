@@ -15,3 +15,5 @@ Manual release QA: Google sign-in/cancel, cold start and token expiration, logou
 Milestone 1: `./gradlew :app:assembleDebug :app:testDebugUnitTest --offline` passed. Existing ignored Google client files and local.properties reused from original checkout without displaying contents. Gradle needs sandbox escalation for installed cache lock access.
 
 Milestone 2: assembleDebug + testDebugUnitTest passed (29s, dependencies downloaded). New HTTP tests verify one token refresh, unchanged mutation body, no redirects, second 401 failure and HTTPS requirement. Debug/main configurations have no web OAuth client; QA has a web client for both base and .qa IDs. Real Google sign-in requires corrected debug/release local config and registered signing SHA hashes.
+
+Milestone 3: `.venv/bin/python -m pytest -q`: 56 passed. `.venv/bin/python tests/validate_postgres.py`: migration upgrade/check/downgrade/upgrade passed, 16 account tests passed. A new local cluster/private Unix socket under /tmp was stopped and removed afterward; no external database used. TestClient needed sandbox escalation; SQLite/PG timezone outputs normalized to UTC.
