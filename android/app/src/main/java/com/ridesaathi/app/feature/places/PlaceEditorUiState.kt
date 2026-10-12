@@ -6,6 +6,7 @@ import com.ridesaathi.app.domain.model.PlaceCandidate
 /** Observable state for the places feature; asynchronous handles stay in its controller. */
 @Stable
 internal class PlaceEditorUiState {
+    var creationId = java.util.UUID.randomUUID().toString()
     var pendingHome by mutableStateOf(false)
     var editingId by mutableStateOf<String?>(null)
     var draftName by mutableStateOf("")

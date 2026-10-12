@@ -64,6 +64,7 @@ internal class PlaceEditorController(private val app: AppSession) {
         state.showDeleteConfirmation = false
         state.pendingHome = home
         state.editingId = place?.id
+        state.creationId = java.util.UUID.randomUUID().toString()
         state.draftName = if (home) word("home") else place?.name.orEmpty()
         state.pickingAddress = place == null
         state.draftAddress = place?.address.orEmpty()
@@ -145,10 +146,14 @@ internal class PlaceEditorController(private val app: AppSession) {
             message = word("duplicate"); return
         }
         cancelAddressSearch()
-        places = places.filterNot { it.id == state.editingId } + saved
-        store.savePlaces(places)
-        message = ""
-        screen = returnScreen
+        if (!account.ready || account.needsRecovery) { account.connect(); return }
+        val clientId = state.creationId
+        account.run({ account.api.save(point, name, state.pendingHome, old?.id, clientId, saved.aliases) }) { cloud ->
+            places = places.filterNot { it.id == cloud.id || (cloud.isHome && it.isHome) } + cloud
+            store.savePlaces(places)
+            message = ""
+            screen = returnScreen
+        }
     }
 
     fun deletePlace(): Unit = with(app) {
@@ -156,9 +161,13 @@ internal class PlaceEditorController(private val app: AppSession) {
             message = word("replaceHome"); return
         }
         cancelAddressSearch()
-        places = places.filterNot { it.id == state.editingId }
-        store.savePlaces(places)
-        message = ""
-        screen = returnScreen
+        if (!account.ready || account.needsRecovery) { account.connect(); return }
+        val id = state.editingId ?: return
+        account.run({ account.api.delete(id) }) {
+            places = places.filterNot { it.id == id }
+            store.savePlaces(places)
+            message = ""
+            screen = returnScreen
+        }
     }
 }

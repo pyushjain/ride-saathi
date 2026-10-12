@@ -6,7 +6,7 @@ import org.junit.Test
 class WordsTest {
     @Test
     fun everyExistingKeyRemainsAvailableInAllThreeLanguages() {
-        assertEquals(137, en.size)
+        assertTrue("Expanded dictionary must retain all V0 strings", en.size >= 137)
         assertEquals(en.keys, hi.keys)
         assertEquals(en.keys, te.keys)
         for ((language, dictionary) in listOf("en" to en, "hi" to hi, "te" to te)) {

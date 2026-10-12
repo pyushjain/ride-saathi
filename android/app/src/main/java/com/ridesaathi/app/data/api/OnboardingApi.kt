@@ -111,5 +111,5 @@ class OnboardingApi(
         value.getString("preferred_language"), value.getString("onboarding_step"),
         value.optString("photo_url").takeIf { it.isNotBlank() && it != "null" })
     private fun saved(value: JSONObject, home: Boolean) = SavedPlace(value.getString("id"), value.getString("label"), value.optJSONArray("aliases")?.let { array -> (0 until array.length()).map { array.getString(it) } }.orEmpty(),
-        value.getString("formatted_address"), value.getDouble("latitude"), value.getDouble("longitude"), home)
+        value.getString("formatted_address"), value.getDouble("latitude"), value.getDouble("longitude"), home, value.optString("client_id").takeIf { it.isNotBlank() && it != "null" })
 }

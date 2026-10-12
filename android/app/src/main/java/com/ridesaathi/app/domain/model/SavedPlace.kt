@@ -9,5 +9,6 @@ data class SavedPlace(
     val address: String,
     val latitude: Double,
     val longitude: Double,
-    val isHome: Boolean = false
+    val isHome: Boolean = false,
+    val clientId: String? = null
 )

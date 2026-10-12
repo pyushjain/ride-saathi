@@ -23,10 +23,11 @@ import com.ridesaathi.app.navigation.initialScreen
 
 /** Activity-lifetime composition root. Recreation intentionally abandons unfinished rides. */
 internal class AppSession(val activity: ComponentActivity) : DefaultLifecycleObserver {
-    val store = LocalStore(activity)
+    val identity = com.ridesaathi.app.data.api.FirebaseIdentity(activity)
+    val store = LocalStore(activity).apply { bindAccount(identity.uid) }
     var profile by mutableStateOf(store.profile())
     var places by mutableStateOf(store.places())
-    var screen by mutableStateOf(initialScreen(profile, places))
+    var screen by mutableStateOf(if (identity.signedIn) initialScreen(profile, places) else AppScreen.Onboarding)
     var message by mutableStateOf("")
     val mapEndpoint = store.mapEndpoint()
     var foreground = false
@@ -46,6 +47,7 @@ internal class AppSession(val activity: ComponentActivity) : DefaultLifecycleObs
     val tutorial = TutorialController(this)
     val ride = RideController(this)
     val voice = VoiceController(this)
+    val account = com.ridesaathi.app.data.api.AccountController(this)
 
     init {
         activity.lifecycle.addObserver(this)
@@ -71,6 +73,8 @@ internal class AppSession(val activity: ComponentActivity) : DefaultLifecycleObs
 
     override fun onResume(owner: LifecycleOwner) {
         foreground = true
+        onboarding.refreshPermissions()
+        account.resume()
     }
 
     override fun onPause(owner: LifecycleOwner) {
@@ -96,6 +100,7 @@ internal class AppSession(val activity: ComponentActivity) : DefaultLifecycleObs
 
     override fun onDestroy(owner: LifecycleOwner) {
         isDestroyed = true
+        account.close()
         destination.cancelDestinationSearch()
         shared.cancelSharedLocation()
         editor.cancelAddressSearch()
@@ -107,6 +112,7 @@ internal class AppSession(val activity: ComponentActivity) : DefaultLifecycleObs
     }
 
     fun navigateBack() {
+        if (account.busy) return
         shared.cancelSharedLocation()
         when (screen) {
             AppScreen.Onboarding -> onboarding.back()
@@ -129,9 +135,8 @@ internal class AppSession(val activity: ComponentActivity) : DefaultLifecycleObs
     }
 
     fun selectLanguage(code: String) {
-        profile = profile.copy(language = code)
-        store.saveProfile(profile)
-        speechOutput.updateLanguage()
+        voice.stopListening()
+        account.language(code)
         message = ""
     }
 }

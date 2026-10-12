@@ -8,18 +8,9 @@ internal class TutorialController(private val app: AppSession) {
 
     data class TutorialSlide(val icon: String, val titleKey: String, val bodyKey: String)
 
-    fun introSlides(): List<TutorialSlide> = listOf(
-        TutorialSlide("pin", "introAboutTitle", "introAboutBody"),
-        TutorialSlide("home", "introFamilyTitle", "introFamilyBody"),
-        TutorialSlide("pin", "introPlacesTitle", "introPlacesBody")
-    )
+    fun introSlides(): List<TutorialSlide> = introductorySlides()
 
-    fun fullTutorialSlides(): List<TutorialSlide> = listOf(
-        TutorialSlide("mic", "tutorialSpeakTitle", "tutorialSpeakBody"),
-        TutorialSlide("check", "tutorialConfirmTitle", "tutorialConfirmBody"),
-        TutorialSlide("pin", "tutorialPickupTitle", "tutorialPickupBody"),
-        TutorialSlide("uber", "tutorialUberTitle", "tutorialUberBody")
-    )
+    fun fullTutorialSlides(): List<TutorialSlide> = tutorialLessonSlides()
 
     fun tutorialSlides(): List<TutorialSlide> =
         if (state.tutorialMode == TutorialMode.Intro) introSlides() else fullTutorialSlides()
@@ -44,3 +35,16 @@ internal class TutorialController(private val app: AppSession) {
         screen = state.tutorialReturnScreen
     }
 }
+
+internal fun introductorySlides() = listOf(
+    TutorialController.TutorialSlide("pin", "introAboutTitle", "introAboutBody"),
+    TutorialController.TutorialSlide("home", "introFamilyTitle", "introFamilyBody")
+)
+
+internal fun tutorialLessonSlides() = listOf(
+    TutorialController.TutorialSlide("mic", "tutorialSpeakTitle", "tutorialSpeakBody"),
+    TutorialController.TutorialSlide("pin", "tutorialPickupTitle", "tutorialPickupBody"),
+    TutorialController.TutorialSlide("uber", "tutorialUberTitle", "tutorialUberBody")
+)
+
+internal fun onboardingSlides() = introductorySlides() + tutorialLessonSlides()
