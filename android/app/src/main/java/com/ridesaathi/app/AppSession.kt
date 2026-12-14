@@ -35,7 +35,7 @@ internal class AppSession(val activity: ComponentActivity) : DefaultLifecycleObs
     var intent: Intent? = null
         private set
     val permissions = AppPermissions(activity)
-    val dependencies = AppDependencies(permissions)
+    val dependencies = AppDependencies(activity.applicationContext, permissions)
     val speechOutput =
         TextToSpeechController(activity, { locale() }, { foreground && !isDestroyed })
     val uber = UberDeepLinkLauncher(activity)

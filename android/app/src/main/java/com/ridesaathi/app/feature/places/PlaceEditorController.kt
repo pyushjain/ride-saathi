@@ -3,6 +3,7 @@ package com.ridesaathi.app.feature.places
 import android.os.Handler
 import android.os.Looper
 import com.ridesaathi.app.AppSession
+import com.ridesaathi.app.core.location.PickupLocationLookup
 import com.ridesaathi.app.domain.model.PlaceCandidate
 import com.ridesaathi.app.domain.model.SavedPlace
 import com.ridesaathi.app.domain.search.DestinationResolver
@@ -15,6 +16,7 @@ internal class PlaceEditorController(private val app: AppSession) {
     var returnScreen = AppScreen.Settings
         private set
 
+    private val pinLookup = PickupLocationLookup(app.activity)
     private var searchGeneration = 0
     private val searchHandler = Handler(Looper.getMainLooper())
     private var pendingSearch: Runnable? = null
@@ -48,6 +50,7 @@ internal class PlaceEditorController(private val app: AppSession) {
                 state.pickingAddress = true
             }
 
+            PlaceEditorAction.UseCurrentLocation -> useCurrentLocation()
             PlaceEditorAction.Search -> searchAddress()
             PlaceEditorAction.Save -> savePlace()
             PlaceEditorAction.AskDelete -> state.showDeleteConfirmation = true
@@ -77,6 +80,8 @@ internal class PlaceEditorController(private val app: AppSession) {
 
     fun cancelAddressSearch(): Unit = with(app) {
         searchGeneration++
+        pinLookup.cancel()
+        state.locating = false
         cancelAddressLocation?.invoke()
         cancelAddressLocation = null
         pendingSearch?.let { searchHandler.removeCallbacks(it) }
@@ -85,6 +90,37 @@ internal class PlaceEditorController(private val app: AppSession) {
         searchThread = null
         state.searchPending = false
         state.searching = false
+    }
+
+    // A fresh pin can be reviewed and saved even when the phone has no address provider.
+    private fun useCurrentLocation(): Unit = with(app) {
+        cancelAddressSearch()
+        val generation = searchGeneration
+        state.locating = true
+        message = ""
+        permissions.requestPickup { granted ->
+            if (generation != searchGeneration || isDestroyed || screen != AppScreen.PlaceEditor) {
+                return@requestPickup
+            }
+            if (!granted) {
+                state.locating = false
+                message = word("searchLocationRequired")
+                return@requestPickup
+            }
+            pinLookup.lookup(onSuccess = { location ->
+                val point = PlaceCandidate("", location.latitude, location.longitude)
+                if (location.hasAccuracy() && location.accuracy in 0f..50f && SearchBoundary.valid(point)) {
+                    val label = String.format(java.util.Locale.US, "%.6f, %.6f", location.latitude, location.longitude)
+                    onAction(PlaceEditorAction.SelectAddress(point.copy(address = label)))
+                } else {
+                    state.locating = false
+                    message = word("pinUnavailable")
+                }
+            }, onFailure = {
+                state.locating = false
+                message = word("pinUnavailable")
+            })
+        }
     }
 
     fun scheduleAddressSearch(): Unit = with(app) {

@@ -22,6 +22,9 @@ internal class DestinationSearchController(private val app: AppSession) {
 
     fun onAction(action: DestinationSearchAction) {
         when (action) {
+            DestinationSearchAction.More -> moreSearchChoices()
+            DestinationSearchAction.Previous -> previousSearchChoices()
+            DestinationSearchAction.Again -> editDestinationQuery()
             is DestinationSearchAction.EditQuery -> {
                 app.voice.stopListening()
                 app.stopPrompt()
@@ -58,6 +61,10 @@ internal class DestinationSearchController(private val app: AppSession) {
         screen = AppScreen.DestinationSearch
         val query = if (extractPhrase) DestinationQuery.extract(raw) else raw.trim()
             .takeIf { it.length >= 3 }
+        if (query == null && !extractPhrase && raw.isBlank()) {
+            destinationSearch = DestinationSearchState(query = "", editing = true)
+            return
+        }
         if (query == null) {
             destinationSearch =
                 DestinationSearchState(query = raw, editing = true, error = "searchClearer")

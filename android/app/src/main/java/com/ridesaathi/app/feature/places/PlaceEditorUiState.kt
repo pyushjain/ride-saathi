@@ -14,6 +14,7 @@ internal class PlaceEditorUiState {
     var draftPosition by mutableStateOf<PlaceCandidate?>(null)
     var searchQuery by mutableStateOf("")
     var searchResults by mutableStateOf<List<PlaceCandidate>>(emptyList())
+    var locating by mutableStateOf(false)
     var searching by mutableStateOf(false)
     var searchPending by mutableStateOf(false)
     var showDeleteConfirmation by mutableStateOf(false)

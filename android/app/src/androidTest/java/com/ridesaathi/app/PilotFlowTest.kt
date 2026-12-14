@@ -136,9 +136,10 @@ class PilotFlowTest {
     @Test
     fun changingLanguageKeepsEnglishSavedNamesUsable() {
         launch(saved = listOf(home, son.copy(name = "Doctor")))
-        ui.onNodeWithText(Words.get("en", "settings")).performClick()
-        tap("English")
+        ui.onNodeWithContentDescription(Words.get("en", "settings")).performClick()
+        tap(Words.get("en", "settings"))
         ui.onNodeWithText("हिन्दी").performClick()
+        ui.onNode(hasText(Words.get("hi", "done")) and hasAnyAncestor(isDialog())).performClick()
         ui.onNodeWithText(Words.get("hi", "done")).assertIsDisplayed().performClick()
         transcript("डॉक्टर के पास जाना है")
         ui.onNodeWithText(Words.get("hi", "confirm")).assertExists()
@@ -146,14 +147,13 @@ class PilotFlowTest {
     }
 
     @Test
-    fun settingsDropdownPersistsTeluguAndCanSwitchBackToEnglish() {
+    fun settingsPersistTeluguAndCanSwitchBackToEnglish() {
         launch()
-        ui.onNodeWithText(Words.get("en", "settings")).performClick()
-        ui.onNodeWithText("తెలుగు").assertDoesNotExist()
-        tap("English")
+        ui.onNodeWithContentDescription(Words.get("en", "settings")).performClick()
+        tap(Words.get("en", "settings"))
         ui.onNodeWithText("తెలుగు").performClick()
         ui.onNodeWithText(Words.get("te", "language")).assertExists()
-        ui.onNodeWithText("English").assertDoesNotExist()
+        ui.onNodeWithText("English").assertExists()
         assertEquals("te", LocalStore(context).profile().language)
         scenario!!.recreate()
         ui.waitForIdle()
@@ -161,22 +161,11 @@ class PilotFlowTest {
         transcript("నన్ను ఇంటికి తీసుకెళ్లండి")
         ui.onNodeWithText(Words.get("te", "confirm")).assertExists()
         transcript("కాదు")
-        ui.onNodeWithText(Words.get("te", "settings")).performClick()
-        tap("తెలుగు")
+        ui.onNodeWithContentDescription(Words.get("te", "settings")).performClick()
+        tap(Words.get("te", "settings"))
         ui.onNodeWithText("English").performClick()
         ui.onNodeWithText(Words.get("en", "language")).assertExists()
         assertEquals("en", LocalStore(context).profile().language)
-    }
-
-    private fun completeIntroduction(language: String) {
-        val titles = listOf("introAboutTitle", "introFamilyTitle", "introPlacesTitle", "tutorialSpeakTitle",
-            "tutorialConfirmTitle", "tutorialPickupTitle", "tutorialUberTitle")
-        titles.forEach { title ->
-            ui.onNodeWithText(Words.get(language, title)).assertExists()
-            ui.onNodeWithText(Words.get(language, "continue")).performClick()
-            ui.waitForIdle()
-        }
-        ui.onNodeWithText(Words.get(language, "onboardingNameTitle")).assertExists()
     }
 
     private fun captureSetup(stage: String) {
@@ -195,10 +184,9 @@ class PilotFlowTest {
         ui.onNodeWithText(Words.get("te", "language")).assertExists()
         assertEquals("te", LocalStore(context).profile().language)
         ui.onNodeWithText(Words.get("te", "continue")).performClick()
-        completeIntroduction("te")
         ui.onNodeWithText(Words.get("te", "continue")).performClick()
-        ui.onNodeWithText(Words.get("te", "addHome")).performClick()
-        ui.onNodeWithContentDescription(Words.get("te", "search")).assertExists()
+        ui.onNodeWithText(Words.get("te", "onboardingHomeSearch")).performClick()
+        ui.onNodeWithContentDescription(Words.get("te", "onboardingHomeSearch")).assertExists()
     }
 
     @Test
@@ -208,12 +196,11 @@ class PilotFlowTest {
         ui.onNodeWithText(Words.get("en", "name")).assertDoesNotExist()
         tap("हिन्दी")
         ui.onNodeWithText(Words.get("hi", "continue")).performClick()
-        completeIntroduction("hi")
         ui.onNodeWithText(Words.get("hi", "continue")).performClick()
-        ui.onNodeWithText(Words.get("hi", "addHome")).performClick()
-        ui.onNodeWithContentDescription(Words.get("hi", "search")).assertExists()
+        ui.onNodeWithText(Words.get("hi", "onboardingHomeSearch")).performClick()
+        ui.onNodeWithContentDescription(Words.get("hi", "onboardingHomeSearch")).assertExists()
         ui.onNodeWithText(Words.get("hi", "save")).assertDoesNotExist()
-        ui.onNode(hasSetTextAction() and hasText(Words.get("hi", "address"))).assertIsDisplayed()
+        ui.onNode(hasSetTextAction() and hasContentDescription(Words.get("hi", "onboardingHomeSearch"))).assertIsDisplayed()
     }
 
     @Test
@@ -221,13 +208,12 @@ class PilotFlowTest {
         launch(completed = false, saved = emptyList())
         captureSetup("language")
         ui.onNodeWithText(Words.get("en", "continue")).performClick()
-        captureSetup("introduction")
+        ui.onNodeWithText(Words.get("en", "onboardingNameTitle")).assertExists()
         // Both system and visible Back traverse setup without marking it complete.
         scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         ui.onNodeWithText(Words.get("en", "language")).assertExists()
         ui.onNodeWithText(Words.get("en", "continue")).performClick()
-        completeIntroduction("en")
-        assertTrue(LocalStore(context).profile().tutorialSeen)
+        assertFalse(LocalStore(context).profile().tutorialSeen)
         ui.onNode(hasSetTextAction()).performTextClearance()
         ui.onNodeWithText(Words.get("en", "continue")).assertIsNotEnabled()
         ui.onNode(hasSetTextAction()).performTextInput("Ananya")
@@ -238,10 +224,10 @@ class PilotFlowTest {
         captureSetup("name")
         ui.onNodeWithText(Words.get("en", "continue")).performClick()
         captureSetup("home")
-        ui.onNodeWithText(Words.get("en", "addHome")).performClick()
-        ui.onNodeWithText(Words.get("en", "back")).performClick()
+        ui.onNodeWithText(Words.get("en", "onboardingHomeSearch")).performClick()
+        ui.onNodeWithContentDescription(Words.get("en", "back")).performClick()
         ui.onNodeWithText(Words.get("en", "onboardingHomeTitle")).assertExists()
-        ui.onNodeWithText(Words.get("en", "addHome")).performClick()
+        ui.onNodeWithText(Words.get("en", "onboardingHomeSearch")).performClick()
         scenario!!.onActivity {
             it.session.editor.onAction(PlaceEditorAction.SelectAddress(PlaceCandidate(home.address, home.latitude, home.longitude)))
             it.session.editor.onAction(PlaceEditorAction.Save)
@@ -271,7 +257,6 @@ class PilotFlowTest {
     fun extraPlacesAreOptional() {
         launch(completed = false, saved = listOf(home))
         ui.onNodeWithText(Words.get("en", "continue")).performClick()
-        completeIntroduction("en")
         repeat(2) { ui.onNodeWithText(Words.get("en", "continue")).performClick(); ui.waitForIdle() }
         ui.onNodeWithText(Words.get("en", "finish")).performClick()
         ui.onNodeWithText(Words.get("en", "rideTo")).assertExists()
@@ -281,7 +266,7 @@ class PilotFlowTest {
     @Test
     fun completedProfileWithMissingHomeReturnsToSetupAfterSaving() {
         launch(completed = true, saved = emptyList())
-        ui.onNodeWithText(Words.get("en", "addHome")).performClick()
+        ui.onNodeWithText(Words.get("en", "onboardingHomeSearch")).performClick()
         scenario!!.onActivity {
             it.session.editor.onAction(PlaceEditorAction.SelectAddress(PlaceCandidate(home.address, home.latitude, home.longitude)))
             it.session.editor.onAction(PlaceEditorAction.Save)
@@ -289,8 +274,7 @@ class PilotFlowTest {
         ui.onNodeWithText(Words.get("en", "onboardingHomeSaved")).assertExists()
         ui.onNodeWithText(Words.get("en", "continue")).performClick()
         ui.onNodeWithText(Words.get("en", "finish")).performClick()
-        // Existing profiles that never saw the ride tutorial still receive it.
-        ui.onNodeWithText(Words.get("en", "tutorialSpeakTitle")).assertExists()
+        ui.onNodeWithText(Words.get("en", "rideTo")).assertExists()
     }
 
     @Test
@@ -303,7 +287,7 @@ class PilotFlowTest {
         ui.waitUntil(10_000) {
             ui.onAllNodesWithText(Words.get("en", "rideTo")).fetchSemanticsNodes().isNotEmpty()
         }
-        ui.onNodeWithContentDescription(Words.get("en", "speak")).assertIsDisplayed()
+        ui.onNodeWithContentDescription(Words.get("en", "tapSpeak")).assertIsDisplayed()
     }
 
     @Test

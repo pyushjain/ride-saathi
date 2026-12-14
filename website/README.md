@@ -1,7 +1,7 @@
 # Ride Saathi waitlist website
 
 Plain HTML, CSS and JavaScript, with a server-only Vercel function at
-`/api/waitlist`. The Android app and Python backend are separate services.
+`/api/waitlist`. The Android app runs independently of the waitlist.
 
 ## Run and check
 

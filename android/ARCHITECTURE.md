@@ -26,7 +26,7 @@ Under `app/src/main/java/com/ridesaathi/app/`:
 | `domain/search` | Provider contract, matching/transliteration, travel phrases, choices and 50 km boundary |
 | `domain/sharedlocation` | Pure supported-link/coordinate/address parsing |
 | `data/local` | Existing SharedPreferences/JSON storage |
-| `data/places` | Backend HTTP implementation and map-preview URL provider |
+| `data/places` | Android geocoder and map-preview URL provider |
 | `data/sharedlocation` | Bounded, host-restricted Google Maps redirect resolution |
 | `core/location` | Android location requests: recent search position versus fresh pickup position |
 | `core/permissions` | Activity Result permission requests, cancellation and system settings intents |
@@ -49,7 +49,7 @@ to those screens. Address editing and destination search use explicit actions.
 
 This is deliberately an **Activity-lifetime session, not a retained ViewModel**.
 The existing rotation contract abandons unfinished rides and reloads persisted
-setup/home data. Onboarding alone restores its current stage and tutorial page
+setup/home data. Onboarding alone restores its current stage
 through the Activity saved-state registry; name, language and places still use
 LocalStore. Retaining a pending confirmation or handoff would change that
 behavior. A `DefaultLifecycleObserver` stops recognition/TTS on pause, cancels
@@ -60,9 +60,7 @@ ViewModel without retaining this Activity or its platform controllers.
 Navigation remains the existing animated single-screen flow. Back returns from
 searched-destination confirmation to the same result page; other confirmations
 return home. Editor Back first dismisses address replacement when a prior address
-exists, then returns to the screen that opened it. Onboarding has five stages:
-language, the existing intro and ride tutorial, name, Home, and optional places.
-Its Back action moves through stages and tutorial pages without completing setup. Tutorial Back records completion and returns to its typed return screen.
+exists, then returns to the screen that opened it. Setup covers language, name, Home and optional places. The tutorial is available in Settings. Tutorial Back records completion and returns to its typed return screen.
 
 ## Data flow and compatibility
 
@@ -78,12 +76,12 @@ Its Back action moves through stages and tutorial pages without completing setup
 - Profile/place mutations go through `LocalStore`. Preference file `ride_saathi`,
   keys `profile`, `places`, `map_endpoint`, JSON fields, aliases, IDs, language and
   tutorial defaults are unchanged. No existing data migration is needed.
-- All existing localization keys are retained, with setup copy added in each language. Runtime language selection and
+- Runtime language selection and
   English/unknown-key fallback are unchanged.
 
 Keep the distinct timing/quality contracts: address debounce 500 ms; recognition
 20 s; search location up to 120 s old, 5 km accuracy, 8 s timeout; pickup fresh,
-250 m accuracy, 15 s request. Interrupting HTTP alone is insufficient: generation
+250 m accuracy, 15 s request. Interrupting a worker alone is insufficient: generation
 checks protect against providers that ignore interruption. TTS completion checks
 utterance identity, foreground state and destruction before restarting listening.
 

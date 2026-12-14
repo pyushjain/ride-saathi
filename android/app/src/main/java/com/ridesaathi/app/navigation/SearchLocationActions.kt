@@ -9,7 +9,8 @@ internal fun AppSession.SearchLocationActions() {
     SearchLocationActions(
         hasSearchLocationPermission(), ::word,
         onSettings = { if (hasSearchLocationPermission()) openLocationSettings() else openAppSettings() },
-        onRetry = if (screen == AppScreen.DestinationSearch) null else ({
+        onRetry = if (screen == AppScreen.DestinationSearch ||
+            (screen == AppScreen.PlaceEditor && editor.state.searchQuery.trim().length < 3)) null else ({
             if (screen == AppScreen.PlaceEditor) editor.searchAddress() else shared.handleSharedLocation(
                 intent
             )

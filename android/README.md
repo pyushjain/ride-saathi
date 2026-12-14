@@ -1,52 +1,31 @@
 # Ride Saathi Android
 
-Open this directory in Android Studio. The single `:app` module uses Kotlin and
-Jetpack Compose. See [ARCHITECTURE.md](ARCHITECTURE.md) for feature ownership,
-state, navigation and platform boundaries.
+Open this directory in Android Studio. Use JDK 17 or 21 and install Android
+SDK 36 and Build Tools 35.0.0. Set the SDK path in Android Studio or through
+`ANDROID_HOME`. The app supports API 26 and higher.
 
-## Build and test
-
-Use the Gradle wrapper from this directory with Android SDK 36 installed.
-Java compilation targets 17; `gradle.properties` currently selects the local
-JDK 21 installation. Override `org.gradle.java.home` for a different machine.
+## Build and check
 
 ```sh
-./gradlew test
-./gradlew assembleDebug
-./gradlew assembleQa
-./gradlew :app:assembleRelease :app:lintDebug :app:lintQa
-./gradlew :app:assembleQaAndroidTest
+./gradlew :app:assemblePilot
+./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleQaAndroidTest
 node --test app/src/test/js/map-preview.test.cjs
-# Requires a connected device/emulator:
+```
+
+The installable pilot APK is `app/build/outputs/apk/pilot/app-pilot.apk`.
+The pilot uses release settings with a separate application ID and a local
+debug signature. Use a production signing key for a store release.
+
+## Test on a device
+
+```sh
 ./gradlew :app:connectedQaAndroidTest
 ```
 
-JVM tests cover matching, queries/choices, boundaries, shared-link parsing and
-resolution, persistence, localization and navigation. Instrumentation tests cover
-address/destination/shared-location flows, providers and the family pilot flow.
-They inject controlled providers/location callbacks through `activity.session`
-and its feature controllers, rather than reflect on private Activity fields.
+Device tests clear data in the isolated `com.ridesaathi.app.qa` package.
+They exercise screens and inject transcripts, search results and location
+callbacks. Use the [pilot checklist](../docs/PILOT_TESTING.md) for real speech,
+location, map and Uber checks. To test large type, add
+`-Pandroid.testInstrumentationRunnerArguments.fontScale=2.0`.
 
-`qa` uses `com.ridesaathi.app.qa`, protecting normal installed app data. The test
-runner remains `com.ridesaathi.app.PilotTestRunner`; its optional `fontScale`
-argument changes only the QA process. Real-device checks remain necessary for
-speech/TTS timing, permissions, location quality, map tiles and Uber handoff.
-
-## Configuration
-
-Firebase client configuration is environment-specific and ignored by Git. Download
-`google-services.json` from Firebase and place it in `app/` (or the matching
-`app/src/<buildType>/` directory). Register `com.ridesaathi.app.qa` for QA and
-`com.ridesaathi.app` for debug/release; the configuration must include the package
-being built. Supply the same configuration in CI. These client identifiers are
-not service-account credentials; never add service-account private keys here.
-
-`API_BASE_URL` resolves from the environment, then `local.properties`, then the
-build-type default. Debug and QA default to `http://10.0.2.2:8000`; release defaults
-to blank/unconfigured and stays HTTPS-only. Debug/QA network-security overrides
-are unchanged. The upstream provider key stays on the backend, never in the APK.
-
-Minimum SDK is 26, target SDK is 35 and compile SDK is 36. Application ID,
-SharedPreferences file/keys/JSON and language behavior are unchanged by the
-package refactor. The architectural refactor itself adds no runtime or build
-dependencies.
+See [architecture](ARCHITECTURE.md) for feature ownership and lifecycle rules.

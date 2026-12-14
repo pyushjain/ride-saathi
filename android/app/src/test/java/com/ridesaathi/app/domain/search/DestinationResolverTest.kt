@@ -33,6 +33,14 @@ class DestinationResolverTest {
     }
 
     @Test
+    fun homeScreenExamplesResolveToHomeInEveryLanguage() {
+        val examples = listOf("Take me home", "मुझे घर जाना है", "నన్ను ఇంటికి తీసుకెళ్లండి")
+        for (phrase in examples) {
+            assertEquals(phrase, listOf(home), DestinationResolver.matches(phrase, listOf(home, doctor)))
+        }
+    }
+
+    @Test
     fun neverGuessesAnUnsavedDestination() {
         assertEquals(
             emptyList<SavedPlace>(),

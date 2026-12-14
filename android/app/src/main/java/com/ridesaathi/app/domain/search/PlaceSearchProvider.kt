@@ -6,6 +6,6 @@ interface PlaceSearchProvider {
     fun search(query: String, language: String): List<PlaceCandidate>
 }
 
-enum class PlaceSearchFailure { NOT_CONFIGURED, ACCESS_DENIED, QUOTA, UNAVAILABLE, INVALID_RESPONSE, LOCATION_REQUIRED }
+enum class PlaceSearchFailure { UNAVAILABLE, LOCATION_REQUIRED }
 
 class PlaceSearchException(val reason: PlaceSearchFailure) : java.io.IOException(reason.name)

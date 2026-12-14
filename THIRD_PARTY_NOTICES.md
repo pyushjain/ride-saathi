@@ -27,7 +27,7 @@ builds. Upstream packages retain their own copyright notices and license files.
 ## Android And JVM Dependencies
 
 The Android app uses Android Gradle Plugin, Gradle Wrapper, Kotlin, Jetpack
-Compose, AndroidX, Google Play services, Firebase, JUnit, and JSON.org
+Compose, AndroidX, Google Play services, JUnit, and JSON.org
 libraries. These components are distributed under their respective upstream
 licenses, primarily Apache License 2.0, Eclipse Public License 1.0 for JUnit 4,
 and the JSON License for JSON.org.
@@ -35,14 +35,8 @@ and the JSON License for JSON.org.
 The Gradle wrapper scripts include their own Apache License 2.0 notices in
 `android/gradlew` and `android/gradlew.bat`.
 
-## Backend Dependencies
-
-The backend uses FastAPI, Uvicorn, HTTPX, Pydantic, and pytest. These packages
-are distributed under their respective upstream licenses, primarily MIT and BSD
-family licenses.
-
 ## Service Providers
 
 Ride Saathi integrates with third-party services and apps, including Uber and
-Ola Maps. Their trademarks, APIs, SDKs, map data, and service terms remain owned
+Android location and speech services. Their trademarks, APIs, SDKs, map data, and service terms remain owned
 and controlled by their respective providers.
