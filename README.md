@@ -1,5 +1,15 @@
 # Ride Saathi
 
+This branch archives the V1 Android app, backend, and design plans. The active
+Android pilot is on `main`.
+
+| Archived material | Where to find it |
+| --- | --- |
+| Full V1 backend and streaming voice | [Backend setup](backend/README.md) and [API documentation](docs/api/) |
+| V1 design plans | [Design documentation](docs/design/) |
+| Lean MVP account and place-search implementation | Commit `5bff752` and the [execution plan](docs/lean-mvp/EXECUTION_PLAN.md) |
+| Original place-search proxy and waitlist website | Commit `0559ffa` |
+
 Ride Saathi is an Android app for helping older family members start an Uber ride with as little friction as possible. It keeps the rider inside a simple voice-and-touch flow, confirms the destination, gets the current pickup location, and then hands off to Uber with pickup/drop-off details prefilled.
 
 The app does not book the ride itself. Uber still owns ride selection, pricing, payment, confirmation, tracking, and cancellation.
