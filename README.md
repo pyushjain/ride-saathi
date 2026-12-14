@@ -42,8 +42,8 @@ and [the family pilot checklist](docs/PILOT_TESTING.md).
 
 | Branch | Snapshot |
 | --- | --- |
-| `codex/archive-main` | Original main at `0559ffa`, including the FastAPI place proxy and website |
-| `codex/archive-v1` | V1 at `eb36892`, including accounts, backend and streaming voice |
+| `archive/main` | Original main at `0559ffa`, including the FastAPI place proxy and website |
+| `archive/v1` | V1 at `eb36892`, including accounts, backend and streaming voice |
 
 The pilot uses the local ride flow and illustrations from the pre-account UI
 revision `cbeb04c`. The original branches remain intact.

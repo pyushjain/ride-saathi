@@ -20,4 +20,4 @@ access to speech, location and Uber.
 
 [Android architecture](../android/ARCHITECTURE.md) maps the packages and
 explains cancellation. Earlier server implementation notes are available in
-`codex/archive-main` and `codex/archive-v1`.
+`archive/main` and `archive/v1`.
