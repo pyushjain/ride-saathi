@@ -13,7 +13,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 2
-        versionName = "0.2.0"
+        versionName = "0.1.0"
         testInstrumentationRunner = "com.ridesaathi.app.PilotTestRunner"
     }
     buildTypes {
@@ -48,7 +48,7 @@ dependencies {
   implementation("androidx.compose.material3:material3")
   implementation("androidx.compose.animation:animation")
   implementation("androidx.compose.ui:ui")
-  implementation("androidx.compose.ui:ui-tooling-preview")
+  debugImplementation("androidx.compose.ui:ui-tooling-preview")
   implementation("com.google.android.gms:play-services-location:21.3.0")
   debugImplementation("androidx.compose.ui:ui-tooling")
   // Play services otherwise brings Fragment 1.1, incompatible with Activity Result APIs.

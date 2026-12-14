@@ -6,7 +6,7 @@ import org.junit.Test
 class WordsTest {
     @Test
     fun everyExistingKeyRemainsAvailableInAllThreeLanguages() {
-        assertEquals(150, en.size)
+        assertEquals(113, en.size)
         assertEquals(en.keys, hi.keys)
         assertEquals(en.keys, te.keys)
         for ((language, dictionary) in listOf("en" to en, "hi" to hi, "te" to te)) {
@@ -19,7 +19,7 @@ class WordsTest {
 
     @Test
     fun unsupportedLanguagesUseEnglishAndUnknownKeysRemainVisible() {
-        assertEquals(Words.get("en", "welcome"), Words.get("unknown", "welcome"))
+        assertEquals(Words.get("en", "settings"), Words.get("unknown", "settings"))
         assertEquals("missing-key", Words.get("hi", "missing-key"))
     }
 

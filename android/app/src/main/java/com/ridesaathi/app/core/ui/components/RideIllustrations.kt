@@ -16,6 +16,5 @@ import com.ridesaathi.app.R
 @Composable internal fun LanguageIllustration(modifier: Modifier = Modifier) = Artwork(R.drawable.language_art, 922f / 434, modifier)
 @Composable internal fun NameIllustration(modifier: Modifier = Modifier) = Artwork(R.drawable.name_art, 924f / 395, modifier)
 @Composable internal fun HomeIllustration(modifier: Modifier = Modifier) = Artwork(R.drawable.home_art, 883f / 452, modifier)
-@Composable internal fun AddressIllustration(modifier: Modifier = Modifier) = Artwork(R.drawable.address_art, 883f / 337, modifier)
 @Composable internal fun SavedPlacesIllustration(modifier: Modifier = Modifier) = Artwork(R.drawable.saved_places_art, 774f / 351, modifier)
 @Composable internal fun BookingIllustration(modifier: Modifier = Modifier) = Artwork(R.drawable.booking_art, 915f / 601, modifier)

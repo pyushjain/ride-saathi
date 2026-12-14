@@ -109,7 +109,6 @@ internal fun AppSession.AppNavigation() {
                 ) {
                     when (activeScreen) {
                         AppScreen.Tutorial -> TutorialRoute()
-                        AppScreen.Home -> HomeRoute()
                         AppScreen.RideConfirmation -> RideConfirmationRoute()
                         AppScreen.Clarification, AppScreen.SharedChoices -> ClarificationRoute()
                         AppScreen.DestinationSearch -> DestinationSearchScreen()

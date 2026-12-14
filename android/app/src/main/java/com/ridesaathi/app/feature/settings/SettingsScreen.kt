@@ -17,7 +17,6 @@ import androidx.compose.ui.unit.dp
 import com.ridesaathi.app.AppSession
 import com.ridesaathi.app.core.ui.components.*
 import com.ridesaathi.app.domain.model.SavedPlace
-import com.ridesaathi.app.feature.tutorial.TutorialMode
 import com.ridesaathi.app.navigation.AppScreen
 
 @Composable
@@ -80,7 +79,7 @@ internal fun AppSession.SettingsRoute(modifier: Modifier = Modifier) {
         ::word,
         ::selectLanguage,
         { editor.openEditor(it, it.isHome) },
-        { tutorial.openTutorial(TutorialMode.Full, AppScreen.Settings) },
+        tutorial::openTutorial,
         { editor.openEditor(null, false) },
         { screen = AppScreen.Home },
         modifier

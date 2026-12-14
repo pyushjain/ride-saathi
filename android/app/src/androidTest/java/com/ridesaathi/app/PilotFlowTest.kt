@@ -213,7 +213,7 @@ class PilotFlowTest {
         scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         ui.onNodeWithText(Words.get("en", "language")).assertExists()
         ui.onNodeWithText(Words.get("en", "continue")).performClick()
-        assertFalse(LocalStore(context).profile().tutorialSeen)
+        assertFalse(LocalStore(context).profile().completed)
         ui.onNode(hasSetTextAction()).performTextClearance()
         ui.onNodeWithText(Words.get("en", "continue")).assertIsNotEnabled()
         ui.onNode(hasSetTextAction()).performTextInput("Ananya")

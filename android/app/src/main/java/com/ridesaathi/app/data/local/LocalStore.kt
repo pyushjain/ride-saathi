@@ -58,9 +58,7 @@ class LocalStore(context: Context) {
             return Profile(
                 name = data.optString("name"),
                 language = data.optString("language", "en"),
-                completed = data.optBoolean("completed"),
-                introSeen = data.optBoolean("introSeen"),
-                tutorialSeen = data.optBoolean("tutorialSeen")
+                completed = data.optBoolean("completed")
             )
         }
 
@@ -69,8 +67,6 @@ class LocalStore(context: Context) {
                 .put("name", profile.name)
                 .put("language", profile.language)
                 .put("completed", profile.completed)
-                .put("introSeen", profile.introSeen)
-                .put("tutorialSeen", profile.tutorialSeen)
                 .toString()
     }
 }

@@ -33,7 +33,6 @@ the same key for updates. Uninstalling clears the places saved in that installat
   current area and filters results to 50 km. Tapping a saved place skips search.
 - Map previews use OpenStreetMap tiles. Location and address data may reach
   device services and map providers. Confirming sends pickup and destination to Uber.
-- The [waitlist website](website/README.md) runs separately from the app.
 
 See [Android development](android/README.md), [the code guide](docs/CODEBASE_GUIDE.md)
 and [the family pilot checklist](docs/PILOT_TESTING.md).

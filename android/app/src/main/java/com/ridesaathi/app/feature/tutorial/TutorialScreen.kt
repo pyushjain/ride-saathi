@@ -1,12 +1,9 @@
 package com.ridesaathi.app.feature.tutorial
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.ridesaathi.app.AppSession
@@ -17,7 +14,7 @@ import com.ridesaathi.app.core.ui.components.SectionCard
 
 @Composable
 internal fun TutorialScreen(
-    state: TutorialUiState,
+    step: Int,
     slides: List<TutorialController.TutorialSlide>,
     language: String,
     word: (String) -> String,
@@ -25,26 +22,18 @@ internal fun TutorialScreen(
     onPrevious: () -> Unit,
     onNext: () -> Unit
 ) {
-    val slide = slides.getOrNull(state.tutorialStep) ?: return
-    val isLast = state.tutorialStep == slides.lastIndex
-    val animatedAlpha by animateFloatAsState(
-        targetValue = 1f,
-        animationSpec = tween(durationMillis = 300),
-        label = "tutorialStepAlpha"
-    )
-    LaunchedEffect(state.tutorialMode, state.tutorialStep, language) {
+    val slide = slides.getOrNull(step) ?: return
+    val isLast = step == slides.lastIndex
+    LaunchedEffect(step, language) {
         onSpeak("${word(slide.titleKey)}. ${word(slide.bodyKey)}")
     }
-    Column(
-        verticalArrangement = Arrangement.spacedBy(20.dp),
-        modifier = Modifier.alpha(animatedAlpha)
-    ) {
+    Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
         LinearProgressIndicator(
-            progress = { (state.tutorialStep + 1).toFloat() / slides.size.toFloat() },
+            progress = { (step + 1).toFloat() / slides.size.toFloat() },
             modifier = Modifier.fillMaxWidth()
         )
         Text(
-            word(if (state.tutorialMode == TutorialMode.Intro) "introTitle" else "tutorialTitle"),
+            word("tutorialTitle"),
             style = MaterialTheme.typography.headlineMedium
         )
         SectionCard {
@@ -72,7 +61,7 @@ internal fun TutorialScreen(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
-            if (state.tutorialStep > 0) {
+            if (step > 0) {
                 RideSecondaryButton(
                     label = word("back"),
                     onClick = onPrevious,
@@ -80,11 +69,7 @@ internal fun TutorialScreen(
                 )
             }
             LargeButton(
-                label = word(
-                    if (isLast) {
-                        if (state.tutorialMode == TutorialMode.Intro) "continueSetup" else "startUsing"
-                    } else "continue"
-                ),
+                label = word(if (isLast) "startUsing" else "continue"),
                 modifier = Modifier.weight(1f)
             ) {
                 onNext()
@@ -96,14 +81,14 @@ internal fun TutorialScreen(
 @Composable
 internal fun AppSession.TutorialRoute() {
     TutorialScreen(
-        tutorial.state,
-        tutorial.tutorialSlides(),
+        tutorial.step,
+        tutorial.slides,
         profile.language,
         ::word,
         { speak(it) },
-        { tutorial.state.tutorialStep-- },
+        { tutorial.step-- },
         {
-            if (tutorial.state.tutorialStep == tutorial.tutorialSlides().lastIndex) tutorial.finishTutorial()
-            else tutorial.state.tutorialStep++
+            if (tutorial.step == tutorial.slides.lastIndex) tutorial.finishTutorial()
+            else tutorial.step++
         })
 }

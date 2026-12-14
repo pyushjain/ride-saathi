@@ -83,7 +83,7 @@ class DestinationSearchTest {
         )
         assertEquals(
             SearchChoice.Repeat,
-            DestinationChoices.parse(Words.get("te", "searchRepeat"), places)
+            DestinationChoices.parse("మళ్లీ వినిపించండి", places)
         )
         assertEquals(
             SearchChoice.Cancel,

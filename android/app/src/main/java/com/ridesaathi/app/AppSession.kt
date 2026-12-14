@@ -32,8 +32,6 @@ internal class AppSession(val activity: ComponentActivity) : DefaultLifecycleObs
     var foreground = false
     var isDestroyed = false
         private set
-    var intent: Intent? = null
-        private set
     val permissions = AppPermissions(activity)
     val dependencies = AppDependencies(activity.applicationContext, permissions)
     val speechOutput =
@@ -52,7 +50,6 @@ internal class AppSession(val activity: ComponentActivity) : DefaultLifecycleObs
     }
 
     fun acceptIntent(value: Intent?) {
-        intent = value
         shared.handleSharedLocation(value)
     }
 

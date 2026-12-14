@@ -1,11 +1,14 @@
 package com.ridesaathi.app.preview
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.ridesaathi.app.core.ui.components.*
@@ -38,7 +41,16 @@ private fun ComponentsPreview() = ComponentShell {
     RideScreenHeader(
         onBack = {},
         backLabel = word("back"),
-        trailing = { RideHeaderAction(word("settings"), "person") {} }
+        trailing = {
+            FilledTonalIconButton(
+                onClick = {},
+                modifier = Modifier.size(48.dp).semantics {
+                    contentDescription = word("settings")
+                }
+            ) {
+                RideIcon("person", color = MaterialTheme.colorScheme.onSurface)
+            }
+        }
     )
     LargeButton(word("continue"), onClick = {})
     RideSecondaryButton(word("searchAgain"), onClick = {}, icon = "search")

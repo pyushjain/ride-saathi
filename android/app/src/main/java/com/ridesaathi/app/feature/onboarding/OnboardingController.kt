@@ -7,11 +7,11 @@ import androidx.compose.runtime.setValue
 import com.ridesaathi.app.AppSession
 import com.ridesaathi.app.navigation.AppScreen
 
-internal enum class OnboardingStep(val titleKey: String, val hintKey: String, val icon: String) {
-    Language("language", "onboardingLanguageHint", "language"),
-    Name("onboardingNameTitle", "onboardingNameHint", "person"),
-    Home("onboardingHomeTitle", "onboardingHomeHint", "home"),
-    Places("onboardingPlacesTitle", "onboardingPlacesHint", "pin")
+internal enum class OnboardingStep(val titleKey: String, val hintKey: String) {
+    Language("language", "onboardingLanguageHint"),
+    Name("onboardingNameTitle", "onboardingNameHint"),
+    Home("onboardingHomeTitle", "onboardingHomeSaved"),
+    Places("onboardingPlacesTitle", "onboardingPlacesHint")
 }
 
 internal class OnboardingController(private val app: AppSession) {

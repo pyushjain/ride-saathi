@@ -14,8 +14,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.ridesaathi.app.core.ui.theme.RideColors
 
@@ -100,17 +98,4 @@ internal fun RideCandidateCard(
         description = address,
         onClick = onClick
     )
-}
-
-/** Header action sharing the circular container used by the back control. */
-@Composable
-internal fun RideHeaderAction(label: String, icon: String, onClick: () -> Unit) {
-    FilledTonalIconButton(
-        onClick = onClick,
-        modifier = Modifier
-            .size(48.dp)
-            .semantics { contentDescription = label }
-    ) {
-        RideIcon(icon, color = MaterialTheme.colorScheme.onSurface)
-    }
 }

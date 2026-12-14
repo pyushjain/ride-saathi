@@ -65,7 +65,7 @@ internal fun OnboardingScreen(
                             Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(top = if (compact) 16.dp else 0.dp),
                             verticalArrangement = Arrangement.spacedBy(if (compact) 16.dp else 24.dp)
                         ) {
-                            SetupHeading(word(active.titleKey).replace('\n', ' '), word(if (active == OnboardingStep.Home) "onboardingHomeSaved" else active.hintKey).replace('\n', ' '),
+                            SetupHeading(word(active.titleKey).replace('\n', ' '), word(active.hintKey).replace('\n', ' '),
                                 titleSize = 28, bodySize = 16, textAlign = TextAlign.Start)
                             when (active) {
                                 OnboardingStep.Language -> RideLanguageChoices(profile.language, onLanguageChange)
