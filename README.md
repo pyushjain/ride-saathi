@@ -37,14 +37,10 @@ the same key for updates. Uninstalling clears the places saved in that installat
 See [Android development](android/README.md), [the code guide](docs/CODEBASE_GUIDE.md)
 and [the family pilot checklist](docs/PILOT_TESTING.md).
 
-## Earlier versions
+## V1 archive
 
-| Branch | Snapshot |
-| --- | --- |
-| `archive/main` | Original main at `0559ffa`, including the FastAPI place proxy and website |
-| `archive/v1` | V1 at `eb36892`, including accounts, backend and streaming voice |
-
-The pilot uses the local ride flow and illustrations from the pre-account UI
-revision `cbeb04c`. The original branches remain intact.
+The Android 0.1.0 pilot is maintained on `main`. The V1 backend, accounts,
+streaming voice, design plans, and earlier place-search and website history
+are preserved on `archive/v1`.
 
 [MIT license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)

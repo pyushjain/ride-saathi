@@ -19,5 +19,5 @@ access to speech, location and Uber.
 5. **Uber** handles the fare, ride selection, payment and final booking.
 
 [Android architecture](../android/ARCHITECTURE.md) maps the packages and
-explains cancellation. Earlier server implementation notes are available in
-`archive/main` and `archive/v1`.
+explains cancellation. Earlier server implementation notes are available on
+`archive/v1`.
